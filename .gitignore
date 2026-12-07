@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+/artifacts/
+/Публикация в git/
+/assets/
+/dist/
+/state/
+/logs/
+/reports/
+/.ntbox/
+*.obj
+*.pdb
+*.dll
+*.exe
+/src/runtime/third_party/minhook/
+
+# Recipes distributed separately via Telegram.
+/docs/recipes/GXWORKS*.md
+/docs/recipes/PREMIERE_PRO*.md

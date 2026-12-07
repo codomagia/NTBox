@@ -1,0 +1,220 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NTBox Studio" Width="1100" Height="800" MinWidth="960" MinHeight="700"
+        WindowStartupLocation="CenterScreen" Background="#F3F5F9" FontFamily="Segoe UI" FontSize="14">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#17243B"/>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="18,10"/><Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#D8DFEB"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border><ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.8"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Nav" TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#B6C7DE"/><Setter Property="Margin" Value="10,4"/>
+      <Setter Property="Padding" Value="16,13"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+        <Border x:Name="NavBd" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="7"><ContentPresenter/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="NavBd" Property="Background" Value="#284465"/><Setter Property="Foreground" Value="White"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox"><Setter Property="Padding" Value="10,8"/><Setter Property="BorderBrush" Value="#D8DFEB"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Margin" Value="0,6,0,15"/></Style>
+    <Style TargetType="ComboBox"><Setter Property="Padding" Value="10,8"/><Setter Property="Margin" Value="0,6,0,15"/></Style>
+    <Style TargetType="CheckBox"><Setter Property="Margin" Value="0,8,0,10"/><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="10"/><Setter Property="BorderBrush" Value="#E3E8F0"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="22"/><Setter Property="Margin" Value="0,0,0,18"/></Style>
+    <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,14"/></Style>
+    <Style x:Key="Hint" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#65738A"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
+    <Style TargetType="DataGrid"><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#E3E8F0"/><Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#EEF1F6"/><Setter Property="RowHeight" Value="38"/><Setter Property="ColumnHeaderHeight" Value="38"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="AlternationCount" Value="2"/><Setter Property="AlternatingRowBackground" Value="#F8FAFD"/></Style>
+  </Window.Resources>
+  <Grid Background="#F3F5F9">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="226"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Background="#13263E">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="26,30,20,30">
+          <TextBlock Text="NTBOX" Foreground="White" FontSize="27" FontWeight="Bold"/>
+          <TextBlock Text="STUDIO" Foreground="#8EABC9" FontSize="11" Margin="2,5,0,0"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="26,20,18,24">
+          <Button x:Name="DeveloperToggle" Content="Для разработчика" Background="Transparent" Foreground="#B6C7DE" BorderBrush="#35506D" FontSize="12" Padding="9,10" Margin="0,0,0,14"/>
+          <TextBlock x:Name="ModeLabel" Text="Обычный режим" Foreground="#7894B3" FontSize="12"/>
+        </StackPanel>
+        <Grid><ListBox x:Name="Navigation" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource Nav}" SelectedIndex="0">
+          <ListBoxItem Content="Главная"/><ListBoxItem Content="Подготовить"/><ListBoxItem Content="Помощь"/><ListBoxItem Content="Мои данные"/><ListBoxItem Content="Задачи"/>
+        </ListBox>
+        <ListBox x:Name="DeveloperNavigation" Visibility="Collapsed" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource Nav}" SelectedIndex="0">
+          <ListBoxItem Content="Обзор"/><ListBoxItem Content="Приложение"/><ListBoxItem Content="Папки"/><ListBoxItem Content="Реестр и COM"/><ListBoxItem Content="Диагностика"/><ListBoxItem Content="Изменения и сборка"/>
+        </ListBox></Grid>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border Background="White" BorderBrush="#E3E8F0" BorderThickness="0,0,0,1" Padding="28,20">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel><TextBlock x:Name="ProfileTitle" Text="NTBox Studio" FontSize="21" FontWeight="SemiBold"/><TextBlock x:Name="RootLabel" Text="Запуск, ваши данные и помощь" FontSize="12" Foreground="#65738A" Margin="0,4,16,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/></StackPanel>
+          <Button x:Name="OpenPortable" Grid.Column="1" Content="Другая портативка…" VerticalAlignment="Center" Margin="0"/>
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="28,22,28,16">
+        <Grid>
+          <StackPanel x:Name="HomePage">
+            <Border Style="{StaticResource Card}" Padding="30" Background="#EAF1FF" BorderBrush="#D3E2FF">
+              <StackPanel>
+                <TextBlock Text="ВАША ПРОГРАММА" FontSize="11" Foreground="#486797" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <TextBlock x:Name="HomeTitle" Text="Начнём с программы" FontSize="34" FontWeight="SemiBold"/>
+                <TextBlock x:Name="HomeDescription" Text="Откройте готовую портативку или посмотрите, как подготовить новую." Foreground="#476283" FontSize="15" Margin="0,12,0,22"/>
+                <Button x:Name="SimpleLaunch" Content="▶  Запустить программу" IsEnabled="False" Background="#2467D8" BorderBrush="#2467D8" Foreground="White" FontSize="16" Padding="23,14" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Чем помочь?" Style="{StaticResource Heading}" Margin="0,8,0,16"/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}" Margin="0,0,9,18"><StackPanel><TextBlock Text="Что-то не работает" Style="{StaticResource Heading}" FontSize="18"/><TextBlock Text="Проверьте комплект и сохраните отчёт, с которым проще найти причину." Style="{StaticResource Hint}" MinHeight="55"/><Button x:Name="HomeHelp" Content="Открыть помощь" HorizontalAlignment="Left"/></StackPanel></Border>
+              <Border Grid.Column="1" Style="{StaticResource Card}" Margin="9,0,0,18"><StackPanel><TextBlock Text="Новая портативка" Style="{StaticResource Heading}" FontSize="18"/><TextBlock Text="Выберите программу и узнайте, что понадобится для её подготовки." Style="{StaticResource Hint}" MinHeight="55"/><Button x:Name="HomePrepare" Content="Начать подготовку" HorizontalAlignment="Left"/></StackPanel></Border>
+            </Grid>
+            <TextBlock Text="Для обычной работы достаточно кнопки запуска. Параметры бокса уже находятся внутри комплекта." Style="{StaticResource Hint}"/>
+            <Button x:Name="HomeTasks" Content="Задачи ИИ и результаты" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+          </StackPanel>
+          <StackPanel x:Name="TasksPage" Visibility="Collapsed">
+            <TextBlock Text="Задачи и результаты" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Здесь видна работа ИИ и действия из этого окна. Проверяйте ход задачи и открывайте полученные отчёты." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}"><StackPanel><DockPanel><Button x:Name="RefreshTasks" Content="Обновить" DockPanel.Dock="Right" Margin="12,0,0,12"/><TextBlock Text="Последние задачи" Style="{StaticResource Heading}"/></DockPanel><ListBox x:Name="TaskList" Height="160" BorderBrush="#D8DFEB" DisplayMemberPath="Display"/><ProgressBar x:Name="TaskProgress" Height="5" Minimum="0" Maximum="100" Margin="0,14,0,10"/><TextBlock x:Name="TaskDetail" Text="Задач пока нет. Они появятся после проверки или другой операции NTBox." Style="{StaticResource Hint}"/><Button x:Name="OpenTaskArtifact" Content="Открыть результат" HorizontalAlignment="Left" IsEnabled="False"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Обновить файлы бокса" Style="{StaticResource Heading}"/><TextBlock Text="Выберите комплект обновления NTBox. Сначала покажем список замен. Программа, её проекты и настройки сохранятся. Перед применением закройте программу." Style="{StaticResource Hint}"/><WrapPanel><Button x:Name="PreviewRuntimeUpdate" Content="Выбрать обновление…"/><Button x:Name="ApplyRuntimeUpdate" Content="Применить обновление" IsEnabled="False"/></WrapPanel><TextBlock x:Name="RuntimeUpdatePreview" Text="Сам интерфейс обновляют отдельно, после его закрытия. Здесь меняются только файлы запуска бокса." Style="{StaticResource Hint}" Margin="0,14,0,0"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="PreparePage" Visibility="Collapsed">
+            <TextBlock Text="Подготовить портативку" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Программа, её настройки и NTBox будут находиться в одной переносимой папке." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}" Background="#FFF6E8" BorderBrush="#EED9B7"><StackPanel><TextBlock Text="Автоматическая подготовка ещё в разработке" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Пока здесь можно выбрать программу и сохранить задание. Сбор её ресурсов и создание готовой портативки в этом мастере ещё не выполняются." Margin="0,8,0,0"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="1. Выберите программу" Style="{StaticResource Heading}"/><TextBlock Text="Укажите файл, которым обычно запускаете нужную программу. Он останется на своём месте." Style="{StaticResource Hint}"/><DockPanel><Button x:Name="ChooseProgram" Content="Выбрать программу…" DockPanel.Dock="Right" Margin="10,6,0,15"/><TextBox x:Name="PreparationProgram" IsReadOnly="True" Text="Программа не выбрана"/></DockPanel><TextBlock x:Name="PreparationSelection" Text="Можно выбрать установленную программу или EXE из её папки." Style="{StaticResource Hint}"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="2. Соберите данные для подготовки" Style="{StaticResource Heading}"/><TextBlock Text="Далее NTBox должен собрать ресурсы установки, записать обычную работу программы и проверить результат без её установленных компонентов." Style="{StaticResource Hint}"/><Button x:Name="SavePreparation" Content="Сохранить задание…" IsEnabled="False" HorizontalAlignment="Left"/><TextBlock x:Name="PreparationResult" Text="Задание — это выбранный путь и список следующих шагов. Оно ещё не является готовой портативкой." Style="{StaticResource Hint}" Margin="0,14,0,0"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="HelpPage" Visibility="Collapsed">
+            <TextBlock Text="Разберёмся с проблемой" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Проверьте комплект, повторите ошибку и сохраните отчёт для анализа." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Проверьте и повторите" Style="{StaticResource Heading}"/><TextBlock x:Name="HealthSummary" Text="Проверим наличие нужных файлов и настроек запуска. Это не проверка всех функций самой программы." Style="{StaticResource Hint}"/><WrapPanel><Button x:Name="CheckHealth" Content="Проверить комплект"/><Button x:Name="HelpLaunch" Content="Запустить программу" IsEnabled="False"/></WrapPanel><TextBlock Text="В программе повторите действие с ошибкой. Будут использованы её текущие журналы." Style="{StaticResource Hint}" Margin="0,12,0,0"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Опишите проблему" Style="{StaticResource Heading}"/><TextBlock Text="Что делали, что ожидали и какое сообщение получили?" Style="{StaticResource Hint}"/><TextBox x:Name="ProblemDescription" AcceptsReturn="True" Height="82" MaxLength="8000" VerticalScrollBarVisibility="Auto" Text=""/><Button x:Name="ExportSupport" Content="Сохранить отчёт…" Background="#2467D8" BorderBrush="#2467D8" Foreground="White" HorizontalAlignment="Left" IsEnabled="False"/><TextBlock Text="В ZIP попадут настройки, описание и доступные журналы. Они могут содержать пути и данные проекта. Отчёт никуда не отправляется автоматически." Style="{StaticResource Hint}" Margin="0,13,0,0"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="SimpleSettingsPage" Visibility="Collapsed">
+            <TextBlock Text="Где находятся мои данные" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Эти папки относятся к открытой портативке. Для переноса закройте программу и скопируйте весь комплект." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Папка портативки" Style="{StaticResource Heading}" FontSize="18"/><TextBlock x:Name="SimpleRoot" Text="Портативка не открыта" Style="{StaticResource Hint}"/><Button x:Name="SimpleShowFolder" Content="Открыть папку" HorizontalAlignment="Left"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Настройки и данные программы" Style="{StaticResource Heading}" FontSize="18"/><TextBlock x:Name="SimpleState" Text="Портативка не открыта" Style="{StaticResource Hint}"/><Button x:Name="OpenState" Content="Открыть данные" HorizontalAlignment="Left"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Проекты в папке комплекта" Style="{StaticResource Heading}" FontSize="18"/><TextBlock x:Name="SimpleProjects" Text="Портативка не открыта" Style="{StaticResource Hint}"/><Button x:Name="OpenProjects" Content="Открыть проекты" HorizontalAlignment="Left" IsEnabled="False"/><TextBlock Text="Программа может сохранять проекты и в других местах — папку сохранения выбирают в самой программе." Style="{StaticResource Hint}" Margin="0,12,0,0"/></StackPanel></Border>
+            <TextBlock x:Name="SimpleLogging" Text="" Style="{StaticResource Hint}"/>
+          </StackPanel>
+          <StackPanel x:Name="OverviewPage" Visibility="Collapsed">
+            <Button x:Name="OpenProfile" Content="Открыть профиль разработчика…" HorizontalAlignment="Left" Margin="0,0,0,16"/>
+            <TextBlock Text="Всё о вашем portable" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,7"/>
+            <TextBlock Text="Проверьте окружение приложения и подготовьте изменения отдельно от рабочей версии." Style="{StaticResource Hint}" Margin="0,0,0,22"/>
+            <Border Style="{StaticResource Card}" Background="#EAF1FF" BorderBrush="#D3E2FF">
+              <StackPanel><TextBlock x:Name="ReadyTitle" Text="Откройте профиль для начала работы" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ReadyDetail" Text="Studio автоматически ищет ntbox.toml рядом со своим EXE." Margin="0,9,0,0" Foreground="#476283"/></StackPanel>
+            </Border>
+            <UniformGrid Columns="3" Margin="0,0,-12,0">
+              <Border Style="{StaticResource Card}" Margin="0,0,12,18"><StackPanel><TextBlock x:Name="RedirectCount" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="правил папок" Style="{StaticResource Hint}"/></StackPanel></Border>
+              <Border Style="{StaticResource Card}" Margin="0,0,12,18"><StackPanel><TextBlock x:Name="OwnedCount" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="веток реестра" Style="{StaticResource Hint}"/></StackPanel></Border>
+              <Border Style="{StaticResource Card}" Margin="0,0,12,18"><StackPanel><TextBlock x:Name="ComCount" Text="—" FontSize="32" FontWeight="SemiBold"/><TextBlock Text="COM-классов в плане" Style="{StaticResource Hint}"/></StackPanel></Border>
+            </UniformGrid>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Как работают изменения" Style="{StaticResource Heading}"/><TextBlock Text="1. Измените параметры в разделах слева.&#10;2. Сохраните черновик и проверьте список изменений.&#10;3. Подготовьте новую копию. Рабочий профиль и проекты сохранятся." LineHeight="27"/><TextBlock Text="Просмотр и черновики работают автономно. Подготовка новой копии в этом preview использует инструменты разработки NTBox и Python." Style="{StaticResource Hint}" Margin="0,15,0,0"/></StackPanel></Border>
+            <WrapPanel><Button x:Name="Launch" Content="Запустить текущую версию" Background="#2467D8" BorderBrush="#2467D8" Foreground="White"/><Button x:Name="ShowFolder" Content="Папка portable"/></WrapPanel>
+          </StackPanel>
+          <StackPanel x:Name="ApplicationPage" Visibility="Collapsed">
+            <TextBlock Text="Приложение" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,20"/>
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Text="Имя профиля"/><TextBox x:Name="AppId"/>
+              <TextBlock Text="Исполняемый файл"/><DockPanel><Button x:Name="BrowseExecutable" Content="Выбрать…" DockPanel.Dock="Right" Margin="10,6,0,15"/><TextBox x:Name="Executable"/></DockPanel>
+              <TextBlock Text="Рабочая папка"/><TextBox x:Name="WorkingDirectory"/>
+              <TextBlock Text="Аргументы запуска — JSON-массив, например [ &quot;--open&quot;, &quot;My Project&quot; ]"/><TextBox x:Name="Arguments" AcceptsReturn="True" Height="90" VerticalScrollBarVisibility="Auto"/>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Режим"/><ComboBox x:Name="Mode"><ComboBoxItem Content="portable"/><ComboBoxItem Content="capture"/></ComboBox></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="Дочерние процессы"/><ComboBox x:Name="Children"><ComboBoxItem Content="inherit"/><ComboBoxItem Content="none"/></ComboBox></StackPanel></Grid>
+              <TextBlock Text="Пути задаются относительно папки portable. Выбор Capture не заменяет установку приложения и не включает автоматический сбор установщика." Style="{StaticResource Hint}"/>
+            </StackPanel></Border>
+            <Expander Header="Способ подключения NTBox" Margin="0,12,0,0"><StackPanel Margin="12">
+              <TextBlock Text="Режим подключения"/><ComboBox x:Name="Bootstrap"><ComboBoxItem Content="launcher"/><ComboBoxItem Content="export-proxy"/><ComboBoxItem Content="named-export"/></ComboBox>
+              <TextBlock Text="Входная DLL — путь внутри portable"/><TextBox x:Name="BootstrapDll"/>
+              <TextBlock Text="Модуль с функцией запуска — для named-export"/><TextBox x:Name="BootstrapModule"/>
+              <TextBlock Text="Имя экспортированной функции запуска"/><TextBox x:Name="BootstrapExport"/>
+              <TextBlock Text="Параметры подготавливает автор сборки или ИИ. После изменения нужна новая подготовка; DLL должна поддерживать выбранный режим. Named-export пока поддерживает x64." TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel></Expander>
+            <Expander Header="Правила подключения процессов" Margin="0,12,0,0"><StackPanel Margin="12">
+              <CheckBox x:Name="RestrictedHost" Content="Процессы с ограниченным токеном работают без NTBox" Margin="0,4"/>
+              <CheckBox x:Name="PreferSystem32" Content="Предпочитать System32 при загрузке DLL дочерних процессов" Margin="0,4"/>
+              <TextBlock Text="Обычные дети продолжают использовать бокс. Процессы без NTBox могут обращаться к хосту; ограничения Windows сохраняются. После изменения нужна повторная подготовка." TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel></Expander>
+          </StackPanel>
+          <StackPanel x:Name="FoldersPage" Visibility="Collapsed">
+            <TextBlock Text="Папки и файлы" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Обращение к исходной папке будет направлено в указанную папку portable. Остальные пути обслуживает Windows." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Перенаправления" Style="{StaticResource Heading}"/>
+              <DataGrid x:Name="Redirects" Height="225" CanUserAddRows="False" CanUserDeleteRows="True"><DataGrid.Columns><DataGridTextColumn Header="Исходная папка / %ПЕРЕМЕННАЯ%" Binding="{Binding Source, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="280"/><DataGridTextColumn Header="Папка внутри portable" Binding="{Binding Target, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="280"/></DataGrid.Columns></DataGrid>
+              <WrapPanel Margin="0,12,0,0"><Button x:Name="AddRedirect" Content="+ Добавить"/><Button x:Name="RemoveRedirect" Content="Удалить выбранное"/></WrapPanel>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Хранилище" Style="{StaticResource Heading}"/><TextBlock Text="Ресурсы приложения"/><TextBox x:Name="Payload"/><TextBlock Text="Настройки и изменяемые данные"/><TextBox x:Name="State"/><TextBlock Text="Журналы"/><TextBox x:Name="Logs"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="RegistryPage" Visibility="Collapsed">
+            <TextBlock Text="Реестр и COM" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,15"/>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Источники профиля" Style="{StaticResource Heading}"/><TextBlock Text="Снимок реестра"/><TextBox x:Name="Snapshot"/><TextBlock Text="Правила адаптации путей"/><TextBox x:Name="PathRules"/><TextBlock Text="Эта версия показывает правила адаптации как исходный JSON; таблицы отдельных значений будут добавлены позже." Style="{StaticResource Hint}"/><Button x:Name="OpenPathPolicy" Content="Открыть исходные правила" HorizontalAlignment="Left"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Автоматическое обнаружение" Style="{StaticResource Heading}"/><CheckBox x:Name="NativeCom" Content="Находить COM-классы по реестру и локальным DLL"/><CheckBox x:Name="ManagedCom" Content="Определять managed COM и зависимости сборок"/><CheckBox x:Name="Metadata" Content="Выбирать локальные TypeLib и связанные интерфейсы"/><TextBlock Text="Явные COM-правила сохраняются при редактировании. Их параметры доступны в исходном TOML на странице изменений." Style="{StaticResource Hint}"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Ветки внутри portable" Style="{StaticResource Heading}"/><TextBlock Text="Один полный путь на строку. Промах внутри выбранной ветки возвращает отсутствие; прочие ветки обслуживает Windows." Style="{StaticResource Hint}"/><TextBox x:Name="OwnedKeys" Height="190" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="DiagnosticsPage" Visibility="Collapsed">
+            <TextBlock Text="Диагностика" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,20"/>
+            <Expander Header="Снимки окружения и сравнение" Margin="0,0,0,16"><Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Text="Снимок читает только ресурсы из inventory, а не всю систему. Один и тот же inventory нужен на обеих системах. Сравнение работает с сохранёнными файлами. Нужен выбранный сборщик разработки и Python." Style="{StaticResource Hint}"/>
+              <TextBlock Text="Capture inventory JSON (для снимка)"/><TextBox x:Name="EnvironmentInventory"/>
+              <TextBlock Text="Метка среды (для снимка; чистота автоматически не определяется)"/><TextBox x:Name="EnvironmentLabel"/>
+              <TextBlock Text="Scopes JSON — физические ветки и views (для реестрового снимка до установки)"/><TextBox x:Name="EnvironmentScopes"/>
+              <TextBlock Text="Эталонный снимок JSON (для сравнения)"/><TextBox x:Name="EnvironmentBaseline"/>
+              <TextBlock Text="Рабочий снимок JSON (для сравнения)"/><TextBox x:Name="EnvironmentWorking"/>
+              <TextBlock Text="Новый путь результата: JSON для снимков/аудита, каталог для отбора/черновика"/><TextBox x:Name="EnvironmentOutput"/>
+              <WrapPanel><Button x:Name="SampleEnvironment" Content="Снять по inventory"/><Button x:Name="CompareEnvironment" Content="Сравнить снимки"/></WrapPanel>
+              <WrapPanel Margin="0,10,0,0"><Button x:Name="SnapshotRegistry" Content="Снять ветки реестра"/><Button x:Name="CompareRegistry" Content="Сравнить ветки реестра"/></WrapPanel>
+              <TextBlock Text="Завершённый архив ресурсов (для нового черновика)" Margin="0,16,0,0"/><TextBox x:Name="ResourceArchive"/>
+              <TextBlock Text="Сохранённый полный снимок реестра (для проекции или новой виртуальной ветки)"/><TextBox x:Name="ResourceRegistryWorking"/>
+              <Button x:Name="ExpandCom" Content="Раскрыть COM из наблюдений в новую папку" HorizontalAlignment="Left"/>
+                <Button x:Name="ProjectEnvironment" Content="Получить выборку из сохранённого снимка" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+              <WrapPanel><Button x:Name="SelectFromDiff" Content="Отбор по сравнению"/><Button x:Name="ProfileFromExport" Content="Черновик из архива"/></WrapPanel>
+              <TextBlock Text="Физический эталон до установки (для COM-черновика)"/><TextBox x:Name="ComBaseline"/>
+              <TextBlock Text="Физический рабочий снимок берётся из поля полного снимка выше. Заполненный путь черновика ниже используется как основа; пустой — текущая портативка." Style="{StaticResource Hint}"/>
+              <Button x:Name="ProfileFromCom" Content="Сравнить COM и создать новый черновик" HorizontalAlignment="Left"/>
+              <TextBlock Text="Подготовленный ntbox.toml черновика (для новой копии)" Margin="0,16,0,0"/><TextBox x:Name="ResourceDraft"/>
+              <WrapPanel><Button x:Name="PrepareResourceDraft" Content="Создать новую копию по черновику"/><Button x:Name="AuditResourceDraft" Content="Аудит без копии программы"/></WrapPanel>
+              <TextBlock Text="Отбор использует inventory и два выборочных снимка выше. Затем экспортируйте по selection.json в разделе Capture. Черновик сохраняет исходную политику и добавляет выбранные ресурсы; новый комплект создаётся отдельно через prepare." Style="{StaticResource Hint}" Margin="0,12,0,0"/>
+              <TextBlock Text="Одинаковые данные — кандидат для хоста. Отсутствующие или отличающиеся — кандидат для виртуализации. Ошибка доступа и неполные данные требуют проверки. Профиль автоматически не изменяется." Style="{StaticResource Hint}" Margin="0,12,0,0"/>
+            </StackPanel></Border></Expander>
+            <Expander Header="Capture: анализ и архив ресурсов" Margin="0,0,0,16"><Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Text="Обработка уже записанных Capture-журналов. Программу нужно предварительно отработать и закрыть. Журналы portable не подходят. Нужен Python и сборщик, выбранный на странице сборки." Style="{StaticResource Hint}"/>
+              <TextBlock Text="Каталог Capture-журналов (для списка обращений)"/><TextBox x:Name="CaptureLogs"/>
+              <TextBlock Text="Inventory JSON (для плана и экспорта)"/><TextBox x:Name="CaptureInventory"/>
+              <TextBlock Text="Selection JSON с правилами отбора (для плана и экспорта)"/><TextBox x:Name="CaptureSelection"/>
+              <TextBlock Text="Сохранённый снимок реестра для offline-экспорта (пусто — читать хост)"/><TextBox x:Name="CaptureSnapshot"/>
+              <TextBlock Text="Корень архивного проекта (для восстановления путей inventory)"/><TextBox x:Name="CaptureSourceRoot"/>
+              <TextBlock Text="Новый путь результата: JSON для списка/плана, каталог для архива"/><TextBox x:Name="CaptureOutput"/>
+              <WrapPanel><Button x:Name="AnalyzeCapture" Content="Список обращений"/><Button x:Name="PlanCapture" Content="План отбора"/><Button x:Name="ExportCapture" Content="Экспорт ресурсов"/></WrapPanel>
+              <Button x:Name="RebaseCapture" Content="Проверить пути архивного inventory" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+              <TextBlock Text="Экспорт читает выбранные ресурсы хоста и копирует их в новый каталог. Профиль не изменяется. Отбор задаётся отдельно; это ещё не готовая портативка и не автоматическое вычитание чистой системы." Style="{StaticResource Hint}" Margin="0,12,0,0"/>
+            </StackPanel></Border></Expander>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Запись обращений" Style="{StaticResource Heading}"/>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Файлы"/><ComboBox x:Name="FileTrace"><ComboBoxItem Content="off"/><ComboBoxItem Content="failures"/><ComboBoxItem Content="all"/></ComboBox></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="Реестр"/><ComboBox x:Name="RegistryTrace"><ComboBoxItem Content="off"/><ComboBoxItem Content="failures"/><ComboBoxItem Content="all"/></ComboBox></StackPanel></Grid>
+              <TextBlock Text="Лимит каждого журнала, МиБ (1–256)"/><TextBox x:Name="TraceLimit" Width="120" HorizontalAlignment="Left"/>
+              <WrapPanel><Button x:Name="ShowLogs" Content="Открыть журналы"/><Button x:Name="RefreshReports" Content="Обновить отчёты"/></WrapPanel>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Отчёты подготовки" Style="{StaticResource Heading}"/><ComboBox x:Name="ReportList"/><TextBox x:Name="ReportText" Height="260" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/><TextBlock Text="Это отчёты последней подготовки, а не доказательство полноты всех функций приложения. Журналы могут содержать пути и данные проектов." Style="{StaticResource Hint}"/></StackPanel></Border>
+          </StackPanel>
+          <StackPanel x:Name="BuildPage" Visibility="Collapsed">
+            <TextBlock Text="Изменения и сборка" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <TextBlock Text="Действующая версия не перезаписывается. Новая копия создаётся с чистым состоянием; пользовательские проекты и state остаются в исходной папке." Style="{StaticResource Hint}"/>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Изменения профиля" Style="{StaticResource Heading}"/><TextBox x:Name="Changes" IsReadOnly="True" AcceptsReturn="True" Height="140" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/><WrapPanel><Button x:Name="PreviewChanges" Content="Проверить изменения"/><Button x:Name="PrepareProfileTask" Content="Авто-профиль с диска"/><Button x:Name="PackageTask" Content="Упаковать с диска"/></WrapPanel><TextBlock Text="Операции с диска используют сохранённый профиль и папку результата ниже. Их ход виден в разделе задач." Style="{StaticResource Hint}" Margin="0,12,0,0"/></StackPanel></Border>
+            <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Подготовить новую копию" Style="{StaticResource Heading}"/><TextBlock x:Name="BackendState" Style="{StaticResource Hint}"/><Button x:Name="ChooseBackend" Content="Указать сборщик разработки…" HorizontalAlignment="Left" Margin="0,0,0,14"/><TextBlock Text="Новая папка результата"/><TextBox x:Name="Destination"/><CheckBox x:Name="AllowUnresolved" Content="Сохранить нерешённые ссылки с отчётом (могут понадобиться приложению)"/><WrapPanel><Button x:Name="SaveDraft" Content="Сохранить черновик"/><Button x:Name="BuildCopy" Content="Подготовить копию" Background="#2467D8" BorderBrush="#2467D8" Foreground="White"/></WrapPanel><TextBox x:Name="BuildOutput" Height="120" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,15,0,0" FontFamily="Consolas" FontSize="12"/></StackPanel></Border>
+            <Expander Header="Исходный TOML (просмотр)" Margin="0,0,0,16"><TextBox x:Name="SourceText" IsReadOnly="True" AcceptsReturn="True" Height="250" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/></Expander>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+      <Border Grid.Row="2" Background="White" BorderBrush="#E3E8F0" BorderThickness="0,1,0,0" Padding="28,12"><TextBlock x:Name="Status" Text="Готово" Foreground="#65738A" FontSize="12"/></Border>
+    </Grid>
+  </Grid>
+</Window>

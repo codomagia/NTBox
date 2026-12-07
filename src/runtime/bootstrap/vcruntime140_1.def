@@ -1,0 +1,5 @@
+LIBRARY "VCRUNTIME140_1.dll"
+EXPORTS
+__CxxFrameHandler4=ntbox_vcruntime140_1.__CxxFrameHandler4 @1
+__NLG_Dispatch2=ntbox_vcruntime140_1.__NLG_Dispatch2 @2
+__NLG_Return2=ntbox_vcruntime140_1.__NLG_Return2 @3

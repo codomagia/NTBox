@@ -1,0 +1,68 @@
+# Synthetic TOML parser fixture; DLLs and registry resources are deliberately absent.
+version = 1
+
+[application]
+id = "fixture-example"
+executable = "App/main.exe"
+working_directory = "App"
+arguments = []
+mode = "portable"
+children = "inherit"
+
+[storage]
+payload = "App"
+state = "state"
+logs = "logs"
+
+[registry]
+snapshot = "Registry/base.reg"
+path_rules = "Registry/paths.json"
+com_metadata = true
+owned_keys = [
+  'HKEY_LOCAL_MACHINE\Software\ExampleVendor',
+  'HKEY_LOCAL_MACHINE\Software\Wow6432Node\ExampleVendor',
+  'HKEY_CURRENT_USER\Software\ExampleVendor',
+  'HKEY_CLASSES_ROOT\TypeLib\{11111111-2222-3333-4444-777777777777}',
+  'HKEY_CLASSES_ROOT\Wow6432Node\TypeLib\{11111111-2222-3333-4444-777777777777}'
+]
+
+[[redirects]]
+source = 'C:\Program Files (x86)\ExampleVendor'
+target = "App"
+
+[[redirects]]
+source = '%LOCALAPPDATA%\ExampleVendor'
+target = 'state/appdata/local/ExampleVendor'
+
+[diagnostics]
+file_trace = "all"
+file_trace_max_bytes = 16777216
+registry_trace = "all"
+registry_trace_max_bytes = 16777216
+
+[com]
+registry_discovery = true
+
+[[com.classes]]
+clsid = "{11111111-2222-3333-4444-555555555555}"
+server = "App/Interop/Example.Interop.dll"
+threading_model = "Both"
+[com.classes.managed]
+assembly_name = "Example.Interop"
+assembly_version = "10.0.0.0"
+public_key_token = "0123456789abcdef"
+class_name = "Example.Interop.DataStore"
+runtime_version = "v1.1.4322"
+dependencies = ["App/Interop/ProjectData/ArchiveHelper.dll", "App/Interop/ProjectData/StructuredHelper.dll", "App/Interop/ProjectData/ProjectStore.dll", "App/Interop/ProductData/ProductStore.dll"]
+
+[[com.classes]]
+clsid = "{11111111-2222-3333-4444-666666666666}"
+server = "App/Interop/Example.Interop.dll"
+threading_model = "Both"
+[com.classes.managed]
+assembly_name = "Example.Interop"
+assembly_version = "10.0.0.0"
+public_key_token = "0123456789abcdef"
+class_name = "Example.Interop.Workspace"
+runtime_version = "v1.1.4322"
+dependencies = ["App/Interop/ProjectData/ArchiveHelper.dll", "App/Interop/ProjectData/StructuredHelper.dll", "App/Interop/ProjectData/ProjectStore.dll", "App/Interop/ProductData/ProductStore.dll"]

@@ -1,0 +1,3 @@
+LIBRARY DWRITE
+EXPORTS
+DWriteCreateFactory=ntbox_factory @1

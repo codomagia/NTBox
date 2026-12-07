@@ -1,0 +1,23 @@
+version = 1
+
+[application]
+id = "example-program"
+executable = "App/app.exe"
+working_directory = "App"
+arguments = []
+mode = "portable"
+children = "inherit"
+
+[storage]
+payload = "App"
+state = ".ntbox/state"
+logs = ".ntbox/logs"
+
+[registry]
+snapshot = "registry/base.reg"
+path_rules = "registry/paths.json"
+owned_keys = ['HKEY_CURRENT_USER\Software\NTBoxExample']
+
+[[redirects]]
+source = '%APPDATA%\NTBoxExample'
+target = '.ntbox/state/appdata'

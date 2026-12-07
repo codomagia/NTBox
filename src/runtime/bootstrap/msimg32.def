@@ -1,0 +1,7 @@
+LIBRARY MSIMG32
+EXPORTS
+    vSetDdrawflag=ntbox_msimg32_system.vSetDdrawflag @1
+    AlphaBlend=ntbox_msimg32_system.AlphaBlend @2
+    DllInitialize=ntbox_msimg32_system.DllInitialize @3
+    GradientFill=ntbox_msimg32_system.GradientFill @4
+    TransparentBlt=ntbox_msimg32_system.TransparentBlt @5

@@ -1,0 +1,19 @@
+LIBRARY "VERSION.dll"
+EXPORTS
+GetFileVersionInfoA=ntbox_GetFileVersionInfoA @1
+GetFileVersionInfoByHandle=ntbox_GetFileVersionInfoByHandle @2
+GetFileVersionInfoExA=ntbox_GetFileVersionInfoExA @3
+GetFileVersionInfoExW=ntbox_GetFileVersionInfoExW @4
+GetFileVersionInfoSizeA=ntbox_GetFileVersionInfoSizeA @5
+GetFileVersionInfoSizeExA=ntbox_GetFileVersionInfoSizeExA @6
+GetFileVersionInfoSizeExW=ntbox_GetFileVersionInfoSizeExW @7
+GetFileVersionInfoSizeW=ntbox_GetFileVersionInfoSizeW @8
+GetFileVersionInfoW=ntbox_GetFileVersionInfoW @9
+VerFindFileA=ntbox_VerFindFileA @10
+VerFindFileW=ntbox_VerFindFileW @11
+VerInstallFileA=ntbox_VerInstallFileA @12
+VerInstallFileW=ntbox_VerInstallFileW @13
+VerLanguageNameA=ntbox_VerLanguageNameA @14
+VerLanguageNameW=ntbox_VerLanguageNameW @15
+VerQueryValueA=ntbox_VerQueryValueA @16
+VerQueryValueW=ntbox_VerQueryValueW @17

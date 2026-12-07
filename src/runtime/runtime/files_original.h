@@ -1,0 +1,31 @@
+#ifndef NTBOX_FILES_ORIGINAL_H
+#define NTBOX_FILES_ORIGINAL_H
+#include "hooks.h"
+/* Detours cover system libraries too; the adapter itself calls the trampoline. */
+#define NB_FILE_CALL(name,...) ((__typeof__(&name))(void*)nb_registry_trampoline((FARPROC)(void*)name))(__VA_ARGS__)
+#define CreateFileW(...) NB_FILE_CALL(CreateFileW,__VA_ARGS__)
+#define GetFileAttributesW(...) NB_FILE_CALL(GetFileAttributesW,__VA_ARGS__)
+#define GetFileAttributesExW(...) NB_FILE_CALL(GetFileAttributesExW,__VA_ARGS__)
+#define SetFileAttributesW(...) NB_FILE_CALL(SetFileAttributesW,__VA_ARGS__)
+#define DeleteFileW(...) NB_FILE_CALL(DeleteFileW,__VA_ARGS__)
+#define CreateDirectoryW(...) NB_FILE_CALL(CreateDirectoryW,__VA_ARGS__)
+#define RemoveDirectoryW(...) NB_FILE_CALL(RemoveDirectoryW,__VA_ARGS__)
+#define FindFirstFileW(...) NB_FILE_CALL(FindFirstFileW,__VA_ARGS__)
+#define FindFirstFileExW(...) NB_FILE_CALL(FindFirstFileExW,__VA_ARGS__)
+#define MoveFileW(...) NB_FILE_CALL(MoveFileW,__VA_ARGS__)
+#define MoveFileExW(...) NB_FILE_CALL(MoveFileExW,__VA_ARGS__)
+#define CopyFileW(...) NB_FILE_CALL(CopyFileW,__VA_ARGS__)
+#define GetTempFileNameW(...) NB_FILE_CALL(GetTempFileNameW,__VA_ARGS__)
+#define CreateFileA(...) NB_FILE_CALL(CreateFileA,__VA_ARGS__)
+#define GetFileAttributesA(...) NB_FILE_CALL(GetFileAttributesA,__VA_ARGS__)
+#define GetFileAttributesExA(...) NB_FILE_CALL(GetFileAttributesExA,__VA_ARGS__)
+#define SetFileAttributesA(...) NB_FILE_CALL(SetFileAttributesA,__VA_ARGS__)
+#define DeleteFileA(...) NB_FILE_CALL(DeleteFileA,__VA_ARGS__)
+#define CreateDirectoryA(...) NB_FILE_CALL(CreateDirectoryA,__VA_ARGS__)
+#define RemoveDirectoryA(...) NB_FILE_CALL(RemoveDirectoryA,__VA_ARGS__)
+#define FindFirstFileA(...) NB_FILE_CALL(FindFirstFileA,__VA_ARGS__)
+#define FindFirstFileExA(...) NB_FILE_CALL(FindFirstFileExA,__VA_ARGS__)
+#define MoveFileA(...) NB_FILE_CALL(MoveFileA,__VA_ARGS__)
+#define MoveFileExA(...) NB_FILE_CALL(MoveFileExA,__VA_ARGS__)
+#define CopyFileA(...) NB_FILE_CALL(CopyFileA,__VA_ARGS__)
+#endif

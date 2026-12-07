@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>NTBox.Studio</RootNamespace>
+    <AssemblyName>NTBox Studio UI</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <OutputPath>..\..\..\artifacts\studio\previous-ui\msbuild\</OutputPath>
+    <IntermediateOutputPath>..\..\..\artifacts\studio\previous-ui\obj\</IntermediateOutputPath>
+    <Optimize>true</Optimize>
+    <WarningLevel>4</WarningLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>..\..\management\csharp\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/><Reference Include="System.Core"/>
+    <Reference Include="System.Xml"/><Reference Include="System.Xaml"/>
+    <Reference Include="System.IO.Compression"/>
+    <Reference Include="System.Web.Extensions"/><Reference Include="WindowsBase"/>
+    <Reference Include="PresentationCore"/><Reference Include="PresentationFramework"/>
+    <Compile Include="..\..\management\csharp\projects\ProjectCatalog.cs"><Link>ProjectCatalog.cs</Link></Compile>
+    <Compile Include="..\..\management\csharp\projects\WorkspaceSettings.cs"><Link>WorkspaceSettings.cs</Link></Compile>
+    <Compile Include="..\..\management\csharp\Profile.cs"/><Compile Include="..\..\management\csharp\Support.cs"/><Compile Include="..\..\management\csharp\Operations.cs"/><Compile Include="Studio.cs"/>
+    <EmbeddedResource Include="Main.xaml"><LogicalName>Main.xaml</LogicalName></EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>

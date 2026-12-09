@@ -125,4 +125,4 @@ python -B tests/runtime/integration/test_runtime.py RuntimeTests.test_ansi_and_n
 
 Исторический опыт с Opera показал, что папка профиля может появиться раньше
 активации DLL. Для повторения используй [рецепт прямой Opera](../recipes/OPERA_DIRECT.md).
-Сборка через `Start.exe` описана в [отдельном рецепте](../recipes/OPERA.md).
+Сборка через `Start.exe` описана в [отдельном рецепте](../recipes/OPERA_START.md).

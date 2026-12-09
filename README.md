@@ -85,7 +85,7 @@
 
 ### Рецепты
 
-[Opera](docs/recipes/OPERA.md) · [Opera Direct](docs/recipes/OPERA_DIRECT.md) · [Chrome](docs/recipes/CHROME.md) · [Chrome Direct](docs/recipes/CHROME_DIRECT.md) · [Firefox](docs/recipes/FIREFOX.md) · [Firefox Direct](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi](docs/recipes/VIVALDI.md) · [Vivaldi Direct](docs/recipes/VIVALDI_DIRECT.md) · [Picasa Start](docs/recipes/PICASA.md) · [Picasa Direct](docs/recipes/PICASA_DIRECT.md) · [Obsidian Start](docs/recipes/OBSIDIAN.md) · [Obsidian Direct](docs/recipes/OBSIDIAN_DIRECT.md) · [Brave Start](docs/recipes/BRAVE.md) · [Brave Direct](docs/recipes/BRAVE_DIRECT.md) · [qBittorrent Start](docs/recipes/QBITTORRENT.md) · [qBittorrent Direct](docs/recipes/QBITTORRENT_DIRECT.md). Результаты относятся к указанным версиям и проверенным сценариям.
+[Opera Start](docs/recipes/OPERA_START.md) · [Opera Direct](docs/recipes/OPERA_DIRECT.md) · [Chrome Start](docs/recipes/CHROME_START.md) · [Chrome Direct](docs/recipes/CHROME_DIRECT.md) · [Firefox Start](docs/recipes/FIREFOX_START.md) · [Firefox Direct](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi Start](docs/recipes/VIVALDI_START.md) · [Vivaldi Direct](docs/recipes/VIVALDI_DIRECT.md) · [Picasa Start](docs/recipes/PICASA_START.md) · [Picasa Direct](docs/recipes/PICASA_DIRECT.md) · [Obsidian Start](docs/recipes/OBSIDIAN_START.md) · [Obsidian Direct](docs/recipes/OBSIDIAN_DIRECT.md) · [Brave Start](docs/recipes/BRAVE_START.md) · [Brave Direct](docs/recipes/BRAVE_DIRECT.md) · [qBittorrent Start](docs/recipes/QBITTORRENT_START.md) · [qBittorrent Direct](docs/recipes/QBITTORRENT_DIRECT.md). Результаты относятся к указанным версиям и проверенным сценариям.
 
 Рецепты **Premiere Pro и GX Works2** можно скачать в [обсуждении в Telegram](https://t.me/codomagia/5497).
 

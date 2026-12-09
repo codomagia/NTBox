@@ -3,7 +3,7 @@
 Результат — отдельная папка с запуском через `App\firefox.exe` без `Start.exe`.
 Рецепт использует `named-export` через x64-переходник `App\VCRUNTIME140_1.dll`
 с привязкой к `App/mozglue.dll!jemalloc_set_main_thread`. Для обычной сборки с
-лаунчером есть [отдельный рецепт](FIREFOX.md).
+лаунчером есть [отдельный рецепт](../../recipes/FIREFOX_START.md).
 
 Почему именно `VCRUNTIME140_1.dll` + `mozglue.dll`: `firefox.exe` не импортирует
 `DWRITE.dll` и `VERSION.dll` напрямую, `SHLWAPI.dll` заблокирована в `KnownDLLs`,
@@ -14,7 +14,7 @@
 
 ## 1. Подготовь исходные файлы и переходник
 
-Возьми [официальный установщик Firefox 158.0.1 x64](FIREFOX.md#входные-файлы)
+Возьми [официальный установщик Firefox 158.0.1 x64](../../recipes/FIREFOX_START.md#входные-файлы)
 и распакуй его параметром `/ExtractDir=<абсолютный путь>` (нужен каталог `core`
 с `firefox.exe` и `application.ini`).
 

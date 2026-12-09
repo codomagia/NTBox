@@ -1,4 +1,4 @@
-# Mozilla Firefox 158.0.1 x64
+# Mozilla Firefox 158.0.1 x64 — Start
 
 Для готового комплекта без лаунчера см. [рецепт прямого запуска](FIREFOX_DIRECT.md).
 

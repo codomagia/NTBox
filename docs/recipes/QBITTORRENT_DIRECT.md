@@ -1,6 +1,6 @@
 # qBittorrent 5.3.1 x64 — Direct
 
-В отдельной папке Lab выполни разделы «Исходные материалы» и «Подготовка» [рецепта Start](QBITTORRENT.md). Используй ту же базу реестра и правила перенаправления.
+В отдельной папке Lab выполни разделы «Исходные материалы» и «Подготовка» [рецепта Start](QBITTORRENT_START.md). Используй ту же базу реестра и правила перенаправления.
 
 ## Переходник
 
@@ -33,4 +33,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка package' }
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка check' }
 ```
 
-Запусти `App/qbittorrent.exe` напрямую. Отчёт `.ntbox/reports/proxy-bootstrap-*.json` подтверждает подключение при `stage=4/status=0`. Подробности и ограничения совместного прогона приведены в [рецепте Start](QBITTORRENT.md).
+Запусти `App/qbittorrent.exe` напрямую. Отчёт `.ntbox/reports/proxy-bootstrap-*.json` подтверждает подключение при `stage=4/status=0`. Подробности и ограничения совместного прогона приведены в [рецепте Start](QBITTORRENT_START.md).

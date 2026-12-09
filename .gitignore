@@ -14,6 +14,7 @@ __pycache__/
 *.exe
 /src/runtime/third_party/minhook/
 
-# Recipes distributed separately via Telegram.
+# Recipes excluded from publication.
 /docs/recipes/GXWORKS*.md
 /docs/recipes/PREMIERE_PRO*.md
+/docs/recipes/PHOTOSHOP*.md

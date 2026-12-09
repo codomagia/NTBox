@@ -1,8 +1,6 @@
-# Picasa 3.9 x86 с NTBox
+# Picasa 3.9 x86 — Start
 
-Экспериментальные варианты со `Start.exe` и с прямым запуском `App/Picasa3.exe`
-через x86-переходник `VERSION.dll`. Это два отдельных комплекта с раздельными
-данными. Профиль подготовлен по наблюдению, а не по полному захвату установки.
+Экспериментальный комплект запускается через `Start.exe`. Для прямого запуска см. [Picasa 3.9 Direct](PICASA_DIRECT.md).
 
 ## Исходные материалы
 
@@ -13,14 +11,6 @@
   `06522d0f68e080c93a75516eaaf2146582c243112ec6f7ba4de4b018f845c602`;
   Authenticode: `Valid`, Google Inc. На исходном компьютере установщик был в
   `G:/Distrib`; в Git он не входит. Для другой копии проверь её версию и хеш.
-- Для прямого варианта нужен x86 `VERSION.dll` с запуском на точке входа EXE.
-  Штатная сборка NTBox создаёт `artifacts/runtime/proxy-x86/entry/VERSION.dll`;
-  отдельно его можно собрать так:
-
-```powershell
-python -B scripts/build_proxy.py --arch x86 --definition src/runtime/bootstrap/version.def --dll-name VERSION.dll --export-wrapper src/runtime/bootstrap/version.c --entry-mode entry
-```
-
 ## Подготовка
 
 На тестовой Windows установи Picasa обычным способом. В опыте она находилась в
@@ -84,20 +74,7 @@ source = '%TEMP%\Picasa3'
 target = '.ntbox/state/temp/Picasa3'
 ```
 
-Для прямого варианта скопируй x86 `entry/VERSION.dll` в `App`. Если такой файл уже
-есть в исходной папке, не перезаписывай его без анализа. Добавь в
-`[application]`:
-
-```toml
-bootstrap = "export-proxy"
-bootstrap_dll = "App/VERSION.dll"
-```
-
-В варианте со `Start.exe` переходник и эти параметры не используются.
-
 ## Сборка
-
-Для каждого исходника выбери новую папку результата:
 
 ```powershell
 $output = '<новая папка результата>'
@@ -110,12 +87,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка package' }
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка check' }
 ```
 
-Первый комплект запускается через `Start.exe`, второй — через
-`App/Picasa3.exe`. В прямом варианте отчёт `.ntbox/reports/proxy-bootstrap-*.json`
-позволяет проверить подключение рантайма (`stage=4`, `status=0`).
-Для описанного варианта ожидается `mode=proxy-entry-x86`. Значение профиля
-`bootstrap = "export-proxy"` выбирает пакетирование без лаунчера; фактический
-момент подключения определяется собранным переходником и его отчётом.
+Запусти `Start.exe`. Результат совместного прогона приведён ниже.
 
 ## Результат и дальнейшая проверка
 

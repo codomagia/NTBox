@@ -1,8 +1,6 @@
-# Brave 1.100.62 x64 — два способа запуска
+# Brave 1.100.62 x64 — Start
 
-Экспериментальный рецепт создаёт два отдельных комплекта: со `Start.exe` и с
-прямым запуском `App/brave.exe` через переходник `VERSION.dll`. Оба используют
-общий рантайм NTBox. Результаты и ограничения прогона на ВМ приведены ниже.
+Для запуска через оригинальный EXE см. [Brave Direct](BRAVE_DIRECT.md).
 
 ## Входные материалы
 
@@ -13,19 +11,6 @@
   `66e10718e68471d8589cdafae600aba1304565a32e37454e0706e253b5fd0809`.
   Проверенная подпись: Brave Software, Inc., `Valid`. На этом хосте он сохранён
   в архиве `E:/Dev/NTBox/Installers/Brave/1.100.62/66e10718e684`.
-- Для прямого запуска — переходник `VERSION.dll` x64. Он собирается из
-  исходников `src/runtime/bootstrap/version.c` и `version.def` штатной сборкой
-  NTBox. При необходимости его можно собрать отдельно из корня исходников:
-
-  ```powershell
-  python -B scripts/build_proxy.py --arch x64 --definition src/runtime/bootstrap/version.def --dll-name VERSION.dll --export-wrapper src/runtime/bootstrap/version.c
-  ```
-
-  Результат — `artifacts/runtime/proxy-x64/VERSION.dll`. В опыте на ВМ был
-  использован DLL с SHA-256 `52cd4348b607372e94a7161a7b509ef3b44d66c5ac5bdd5ecce19d4cf6fc735c`;
-  новая сборка может иметь другой хеш и требует проверки в приложении.
-  Бинарники в Git не входят.
-
 ## Установка и подготовка
 
 На тестовой Windows проверь хеш и подпись установщика и установи Brave обычным
@@ -78,20 +63,31 @@ source = '%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data'
 target = '.ntbox/state/User Data'
 ```
 
-Для **прямого** варианта скопируй собранный переходник в `App/VERSION.dll`.
-Если такой файл уже есть в исходной программе, не перезаписывай его без анализа.
-Добавь в секцию `[application]`:
+## Общие настройки независимых экземпляров
 
-```toml
-bootstrap = "export-proxy"
-bootstrap_dll = "App/VERSION.dll"
-```
+При `storage.state = ".ntbox/state"` направь
+`%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data` в
+`.ntbox/state/AppDataLocal/BraveSoftware/Brave-Browser/User Data`.
+Добавь в `owned_keys` ветки
+`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` и
+`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`.
+В исходной базе оставь `Run` пустой. В секции `User Shell Folders` добавь
+`"Local AppData"=""` и соответствующий элемент в `paths.json`, `state_values`,
+с именем `Local AppData` и целью `.ntbox/state/AppDataLocal`.
 
-В варианте со `Start.exe` переходник и эти две строки не нужны.
+## Независимые экземпляры через Start.exe
+
+После настройки профиля и веток реестра в секции
+`[application]` задай `instance_policy = "brave-profile"` и оставь
+`arguments = []`. Упакуй вариант с лончером без полей `bootstrap` и
+`bootstrap_dll`, используя содержимое приложения без переходника NTBox
+`App/VERSION.dll`.
+
+Для обычного запуска открой `Start.exe`. Чтобы передать одну HTTP(S)-ссылку,
+используй `Start.exe -- <URL>`. В проверке комплект Start работал рядом с
+Direct, обе копии получили свои ссылки и сохранили по одному брокеру.
 
 ## Сборка
-
-Для каждого подготовленного исходника выбери новую папку результата:
 
 ```powershell
 $output = '<новая папка комплекта в Portables>'
@@ -104,9 +100,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка package' }
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка check' }
 ```
 
-Для запуска используй `Start.exe` в первом комплекте или `App/brave.exe` во
-втором. Комплекты имеют отдельные состояния; не копируй пользовательский
-профиль из другого комплекта без осознанной миграции.
+Запусти `Start.exe`.
 
 ## Что проверено и что ещё нужно проверить
 

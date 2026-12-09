@@ -45,7 +45,7 @@ The entry method determines **when the runtime starts**. The runtime adapters an
 | `NTBox Projects CLI.exe` | Create projects, capture snapshots, import traces, select resources, and build bundles. Mutating `prepare-*` operations accept JSON requests and return machine-readable results. |
 | `NTBox Studio CLI.exe` | Check and diagnose bundles. `capabilities` lists operations, `check` checks a prepared bundle, and `diagnostics` exports a diagnostic archive. |
 | **Process Monitor (Procmon, Sysinternals)** | Optionally trace the installed application. Record in Procmon, then import the CSV and the relevant process IDs from that session into NTBox. |
-| `NTBox Studio exp 2.0.0.exe` | Experimental WPF GUI. Its preparation wizard and Projects CLI use the same Python backend. |
+| `NTBox Studio.exe` | Experimental WPF GUI. Its preparation wizard and Projects CLI use the same Python backend. |
 | **Zig, Python, and the .NET Framework C# compiler** | Zig builds the native C components, Python powers analysis and preparation, and the C# compiler builds Studio and the CLI tools. |
 
 ## From installation to a portable bundle
@@ -58,7 +58,7 @@ The entry method determines **when the runtime starts**. The runtime adapters an
 
 `Lab` holds the working project, snapshots, traces, and selection decisions. `Portables` holds finished bundles. [Commands, JSON requests, and preparation limits](docs/management/PREPARATION.md) · [Minimal profile](examples/minimal/README.md) · [Opera recipe](docs/recipes/OPERA.md) · [Chrome](docs/recipes/CHROME.md) · [Direct Chrome recipe (Russian)](docs/recipes/CHROME_DIRECT.md) · [Firefox](docs/recipes/FIREFOX.md) · [Direct Firefox (Russian)](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi](docs/recipes/VIVALDI.md) · [Direct Vivaldi recipe (Russian)](docs/recipes/VIVALDI_DIRECT.md)
 
-Additional experimental recipes (Russian): [Picasa](docs/recipes/PICASA.md), [Obsidian](docs/recipes/OBSIDIAN.md). Results apply only to the versions and scenarios documented there.
+Additional experimental recipes (Russian): [Picasa Start](docs/recipes/PICASA.md) · [Picasa Direct](docs/recipes/PICASA_DIRECT.md), [Obsidian Start](docs/recipes/OBSIDIAN.md) · [Obsidian Direct](docs/recipes/OBSIDIAN_DIRECT.md) · [Brave Start](docs/recipes/BRAVE.md) · [Brave Direct](docs/recipes/BRAVE_DIRECT.md) · [qBittorrent Start](docs/recipes/QBITTORRENT.md) · [qBittorrent Direct](docs/recipes/QBITTORRENT_DIRECT.md). Results apply only to the versions and scenarios documented there.
 
 Recipes for **Premiere Pro and GX Works2** are available in the [Telegram discussion](https://t.me/codomagia/5497).
 

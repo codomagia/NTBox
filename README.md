@@ -51,7 +51,7 @@
 | `NTBox Projects CLI.exe` | Создание проекта, снимки, импорт трейса, отбор и сборка. Команды `prepare-*` принимают JSON для изменяющих операций и возвращают машиночитаемые результаты. |
 | `NTBox Studio CLI.exe` | Проверка комплектов и диагностика. `capabilities` перечисляет операции, `check` проверяет подготовленный комплект, `diagnostics` собирает диагностический архив. |
 | **Process Monitor (Procmon, Sysinternals)** | Дополнительный трейс работы установленного приложения. Запись ведётся в Procmon, а NTBox принимает CSV и PID интересующих процессов из этого сеанса. |
-| `NTBox Studio exp 2.0.0.exe` | Экспериментальный WPF-интерфейс. Подготовка в мастере и Projects CLI используют общий Python-бэкенд. |
+| `NTBox Studio.exe` | Экспериментальный WPF-интерфейс. Подготовка в мастере и Projects CLI используют общий Python-бэкенд. |
 | **Zig, Python и компилятор C# для .NET Framework** | Zig собирает нативные компоненты на C, Python выполняет анализ и подготовку, компилятор C# собирает Studio и CLI. |
 
 ## От установки к портативке
@@ -85,7 +85,7 @@
 
 ### Рецепты
 
-[Opera](docs/recipes/OPERA.md) · [Opera Direct](docs/recipes/OPERA_DIRECT.md) · [Chrome](docs/recipes/CHROME.md) · [Chrome Direct](docs/recipes/CHROME_DIRECT.md) · [Firefox](docs/recipes/FIREFOX.md) · [Firefox Direct](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi](docs/recipes/VIVALDI.md) · [Vivaldi Direct](docs/recipes/VIVALDI_DIRECT.md) · [Picasa](docs/recipes/PICASA.md) · [Obsidian](docs/recipes/OBSIDIAN.md). Результаты относятся к указанным версиям и проверенным сценариям.
+[Opera](docs/recipes/OPERA.md) · [Opera Direct](docs/recipes/OPERA_DIRECT.md) · [Chrome](docs/recipes/CHROME.md) · [Chrome Direct](docs/recipes/CHROME_DIRECT.md) · [Firefox](docs/recipes/FIREFOX.md) · [Firefox Direct](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi](docs/recipes/VIVALDI.md) · [Vivaldi Direct](docs/recipes/VIVALDI_DIRECT.md) · [Picasa Start](docs/recipes/PICASA.md) · [Picasa Direct](docs/recipes/PICASA_DIRECT.md) · [Obsidian Start](docs/recipes/OBSIDIAN.md) · [Obsidian Direct](docs/recipes/OBSIDIAN_DIRECT.md) · [Brave Start](docs/recipes/BRAVE.md) · [Brave Direct](docs/recipes/BRAVE_DIRECT.md) · [qBittorrent Start](docs/recipes/QBITTORRENT.md) · [qBittorrent Direct](docs/recipes/QBITTORRENT_DIRECT.md). Результаты относятся к указанным версиям и проверенным сценариям.
 
 Рецепты **Premiere Pro и GX Works2** можно скачать в [обсуждении в Telegram](https://t.me/codomagia/5497).
 

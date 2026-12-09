@@ -1,9 +1,6 @@
-# qBittorrent 5.3.1 x64 с NTBox
+# qBittorrent 5.3.1 x64 — Start
 
-Два отдельных экспериментальных комплекта: со `Start.exe` и с прямым
-запуском `App/qbittorrent.exe` через `VERSION.dll`. Штатный переносимый режим
-qBittorrent в этом опыте не включён: папка `profile` рядом с EXE не создавалась.
-Сам qBittorrent также поддерживает [собственный portable mode](https://github.com/qbittorrent/wiki/blob/master/How-to-use-portable-mode.md).
+Экспериментальный комплект запускается через `Start.exe`. Для прямого запуска см. [qBittorrent 5.3.1 Direct](QBITTORRENT_DIRECT.md).
 
 ## Исходные материалы
 
@@ -13,13 +10,6 @@ qBittorrent в этом опыте не включён: папка `profile` р�
   50 567 475 байт; SHA-256 `836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5`.
   Хеш проверен по [официальной странице проекта](https://www.qbittorrent.org/download).
   Authenticode у проверенного установщика отсутствует; проект публикует PGP-подпись.
-- Для прямого запуска — `artifacts/runtime/proxy-x64/VERSION.dll`, собираемый
-  штатной сборкой NTBox или командой:
-
-```powershell
-python -B scripts/build_proxy.py --arch x64 --definition src/runtime/bootstrap/version.def --dll-name VERSION.dll --export-wrapper src/runtime/bootstrap/version.c
-```
-
 ## Подготовка
 
 Установи qBittorrent на тестовой Windows. Скопируй установленную папку
@@ -71,20 +61,7 @@ source = '%LOCALAPPDATA%\qBittorrent'
 target = '.ntbox/state/local'
 ```
 
-Для прямого варианта скопируй собранный `VERSION.dll` в `App`; если файл с
-таким именем уже присутствует, сначала выясни его назначение. В `[application]`
-добавь:
-
-```toml
-bootstrap = "export-proxy"
-bootstrap_dll = "App/VERSION.dll"
-```
-
-В варианте со `Start.exe` переходник и эти параметры не нужны.
-
 ## Упаковка
-
-Для каждого исходника выбери новую папку результата:
 
 ```powershell
 $output = '<новая папка комплекта в Portables>'
@@ -97,10 +74,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Ошибка package' }
 if ($LASTEXITCODE -ne 0) { throw 'Ошибка check' }
 ```
 
-Первый комплект запускается через `Start.exe`, второй — через
-`App/qbittorrent.exe`. Они хранят настройки в собственных `.ntbox/state`.
-Путь сохранения скачанных файлов задаётся в самом qBittorrent; это отдельные
-данные, и их наличие внутри комплекта автоматически не гарантируется.
+Запусти `Start.exe`. Результат совместного прогона приведён ниже.
 
 ## Проверка на ВМ
 

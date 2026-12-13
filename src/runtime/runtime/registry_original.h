@@ -13,6 +13,7 @@
 #define RegCloseKey(...) NB_REG_CALL(RegCloseKey,__VA_ARGS__)
 #define RegDeleteValueW(...) NB_REG_CALL(RegDeleteValueW,__VA_ARGS__)
 #define RegDeleteKeyW(...) NB_REG_CALL(RegDeleteKeyW,__VA_ARGS__)
+#define RegDeleteKeyExW(...) NB_REG_CALL(RegDeleteKeyExW,__VA_ARGS__)
 #define RegEnumKeyExW(...) NB_REG_CALL(RegEnumKeyExW,__VA_ARGS__)
 #define RegEnumValueW(...) NB_REG_CALL(RegEnumValueW,__VA_ARGS__)
 #define RegQueryInfoKeyW(...) NB_REG_CALL(RegQueryInfoKeyW,__VA_ARGS__)
@@ -22,4 +23,5 @@
 #define RegQueryValueExA(...) NB_REG_CALL(RegQueryValueExA,__VA_ARGS__)
 #define RegDeleteValueA(...) NB_REG_CALL(RegDeleteValueA,__VA_ARGS__)
 #define RegDeleteKeyA(...) NB_REG_CALL(RegDeleteKeyA,__VA_ARGS__)
+#define RegDeleteKeyExA(...) NB_REG_CALL(RegDeleteKeyExA,__VA_ARGS__)
 #endif

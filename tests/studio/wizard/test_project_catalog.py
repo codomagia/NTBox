@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / 'src/management'))
 from ntbox.project_identity import new_record, write_new
 
 CLI = ROOT / 'artifacts/cli/NTBox Projects CLI.exe'
-GUI = ROOT / 'artifacts/studio/wizard/NTBox Studio exp 2.0.0.exe'
+GUI = ROOT / 'artifacts/studio/wizard/NTBox Studio.exe'
 
 
 class ProjectCatalogTests(unittest.TestCase):

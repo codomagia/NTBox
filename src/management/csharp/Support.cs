@@ -27,7 +27,7 @@ namespace NTBox.Studio {
             if(!profile.PlansMatch())errors.Add("Настройки запуска требуют повторной подготовки.");
             var required=new List<string> {".ntbox/runtime/ntbox_runtime.dll",".ntbox/trace.bin",".ntbox/registry-trace.bin"};
             required.Add(profile.Get("application","bootstrap","launcher")!="launcher"?profile.Get("application","bootstrap_dll"):"Start.exe");
-            if(profile.Get("application","mode")=="portable")required.AddRange(new[]{".ntbox/runtime/ntbox_broker.exe",".ntbox/base.bin",".ntbox/owned.bin",".ntbox/directories.bin",".ntbox/redirects.bin",".ntbox/com.bin"});
+            if(profile.Get("application","mode")=="portable")required.AddRange(new[]{".ntbox/runtime/ntbox_broker.exe",".ntbox/base.bin",".ntbox/owned.bin",".ntbox/directories.bin",".ntbox/redirects.bin",".ntbox/credentials.bin",".ntbox/com.bin"});
             foreach(string name in required)if(!File.Exists(Path.Combine(profile.Root,name)))errors.Add("Отсутствует файл: "+name);
             return errors;
         }

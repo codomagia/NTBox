@@ -26,3 +26,21 @@ prefer_system32 = true
 Проверь открытие тестовой страницы, сохранение `localStorage` после полного выхода и повторного запуска, затем перенеси весь комплект и повтори запуск. Сравни каталог `User Data` установленного Chrome до и после. Сервисы обновления и регистрации исходной установки в комплект не входят.
 
 **Что проверено.** В ВМ прошли три запуска и сохранение `localStorage` после переноса. Исходный `User Data` не изменился. Chrome в той ВМ был установлен, проверка на Windows без Chrome ещё нужна.
+
+## Независимый экземпляр на папку
+
+Перед сборкой укажи `application.instance_policy = "chrome-profile"` и оставь
+`application.arguments = []`. При `storage.state = ".ntbox/state"` направь
+`%LOCALAPPDATA%/Google/Chrome/User Data` в
+`.ntbox/state/AppDataLocal/Google/Chrome/User Data`.
+
+Добавь в исходный REG значение `"UserDataDir"=""` в
+`HKEY_CURRENT_USER\Software\Policies\Google\Chrome`. В `paths.json` создай
+элемент `state_values` с этим ключом, `name: "UserDataDir"` и тем же путём в
+`target`. Добавь ветку Chrome Policies и ветку `Run` в `owned_keys`, как в
+[описании формата](../management/PROFILE_OPTIONS.md#поведение-экземпляров-chrome).
+
+Для Start исключи поля `bootstrap` прямого переходника и добавленный
+`App/VERSION.dll` из исходника. Собери профиль и проверь повторный запуск с
+`Start.exe -- <URL>`. Для сравнения разных копий используй разные ссылки и
+сверь их по историям браузера.

@@ -155,13 +155,15 @@ namespace NTBox.Studio {
             using(var file=File.OpenRead(plan)) {
                 byte[] header=new byte[40];if(file.Read(header,0,header.Length)!=header.Length)return false;
                 uint version=BitConverter.ToUInt32(header,4);
-                if(version!=2 && version!=3)return false;
+                if(version<2 || version>5)return false;
                 string processPath=Path.Combine(Root,".ntbox","processes.bin");
                 {
                     if(!File.Exists(processPath))return false;
                     byte[] policy=File.ReadAllBytes(processPath);
                     if(policy.Length!=44 || Encoding.ASCII.GetString(policy,0,4)!="NBP1" || BitConverter.ToUInt32(policy,4)!=1 || (BitConverter.ToUInt32(policy,8)&~7u)!=0 || !policy.Skip(12).SequenceEqual(header.Skip(8)))return false;
                 }
+                if(Get("application","mode")=="portable" && !CredentialsPlanMatches(header))return false;
+                if(!StateAccessPlanMatches(header))return false;
                 if(Get("application","bootstrap")=="named-export") {
                     string entry=Path.Combine(Root,".ntbox","bootstrap.bin");if(!File.Exists(entry))return false;
                     byte[] bytes=File.ReadAllBytes(entry);
@@ -173,6 +175,59 @@ namespace NTBox.Studio {
                 return Encoding.ASCII.GetString(header,0,4)=="NBL1" && BitConverter.ToString(header,8,32).Replace("-","").ToLowerInvariant()==OriginalHash;
             }
         }
+        bool StateAccessPlanMatches(byte[] launchHeader) {
+            var path=Path.Combine(Root,".ntbox","state-access.bin");
+            object value;
+            if(!Section("state_access").TryGetValue("full_control",out value))return !File.Exists(path);
+            var targets=value as IList;
+            if(targets==null || targets.Count>32)return false;
+            if(targets.Count==0)return !File.Exists(path);
+            if(Get("application","mode")!="portable" || !File.Exists(path))return false;
+            if(new FileInfo(path).Length!=40+targets.Count*2048)return false;
+            var raw=File.ReadAllBytes(path);
+            if(Encoding.ASCII.GetString(raw,0,4)!="NBA1" || BitConverter.ToUInt32(raw,4)!=targets.Count ||
+               !raw.Skip(8).Take(32).SequenceEqual(launchHeader.Skip(8)))return false;
+            var state=Local(Get("storage","state"));
+            if(state.Equals(Root,StringComparison.OrdinalIgnoreCase))return false;
+            var prefix=state.Substring(Root.Length+1).Replace('\\','/');
+            var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for(int i=0;i<targets.Count;i++) {
+                var target=targets[i] as string;
+                if(target==null || target.Split('/').Any(part=>part.Length==0 || part.EndsWith(".") ||
+                   part.EndsWith(" ") || part.IndexOfAny(Path.GetInvalidFileNameChars())>=0) || !seen.Add(target))return false;
+                byte[] expected=Encoding.Unicode.GetBytes(prefix+"/"+target);
+                if(expected.Length>=2048 || !raw.Skip(40+2048*i).Take(2048).SequenceEqual(expected.Concat(new byte[2048-expected.Length])))return false;
+            }
+            return true;
+        }
+
+        bool CredentialsPlanMatches(byte[] launchHeader) {
+            string path=Path.Combine(Root,".ntbox","credentials.bin");
+            if(!File.Exists(path))return false;
+            byte[] raw=File.ReadAllBytes(path);
+            if(raw.Length<44 || Encoding.ASCII.GetString(raw,0,4)!="NBK1")return false;
+            uint count=BitConverter.ToUInt32(raw,4);
+            if(count>32 || raw.Length!=44+(long)count*256 || !raw.Skip(12).Take(32).SequenceEqual(launchHeader.Skip(8)))return false;
+            object value;var targets=new List<string>();
+            if(Section("credentials").TryGetValue("targets",out value)) {
+                var list=value as IList;if(list==null)return false;
+                foreach(object item in list) {var name=item as string;if(name==null)return false;targets.Add(name);}
+            }
+            if(targets.Count!=count)return false;
+            uint crc=0xffffffffu;
+            foreach(byte b in raw.Skip(4).Take(4).Concat(raw.Skip(44))) {
+                crc^=b;
+                for(int bit=0;bit<8;bit++)crc=(crc>>1)^(0xedb88320u & (uint)-(int)(crc&1));
+            }
+            if((crc^0xffffffffu)!=BitConverter.ToUInt32(raw,8))return false;
+            for(int i=0;i<targets.Count;i++) {
+                byte[] encoded=Encoding.Unicode.GetBytes(targets[i]+"\0");
+                if(encoded.Length>256)return false;
+                byte[] expected=new byte[256];Array.Copy(encoded,expected,encoded.Length);
+                if(!raw.Skip(44+i*256).Take(256).SequenceEqual(expected))return false;
+            }
+            return true;
+        }
         public List<string> Validate() {
             var errors=new List<string>();
             Action<Action> check=action=>{try {action();}catch(Exception e) {errors.Add(e.Message);}};
@@ -182,6 +237,30 @@ namespace NTBox.Studio {
             check(()=>{
                 string bootstrap=Get("application","bootstrap","launcher");
                 if(bootstrap!="launcher" && bootstrap!="export-proxy" && bootstrap!="named-export")throw new FormatException("Unknown bootstrap mode");
+                string instancePolicy=Get("application","instance_policy","native");
+                if(instancePolicy!="native" && instancePolicy!="firefox-profile" && instancePolicy!="chrome-profile" && instancePolicy!="brave-profile")throw new FormatException("Unsupported instance policy");
+                if(instancePolicy=="firefox-profile") {
+                    object configured;
+                    if(Get("application","mode")!="portable" || (bootstrap!="launcher" && bootstrap!="named-export") ||
+                       !Path.GetFileName(Get("application","executable").Replace('/','\\')).Equals("firefox.exe",StringComparison.OrdinalIgnoreCase) ||
+                       (Section("application").TryGetValue("arguments",out configured) && ((IList)configured).Count!=0))
+                        throw new FormatException("firefox-profile requires portable Firefox, launcher or named-export, and empty arguments");
+                }
+                if(instancePolicy=="chrome-profile") {
+                    object configured;
+                    if(Get("application","mode")!="portable" || (bootstrap!="launcher" && bootstrap!="export-proxy") ||
+                       !Path.GetFileName(Get("application","executable").Replace('/','\\')).Equals("chrome.exe",StringComparison.OrdinalIgnoreCase) ||
+                       (bootstrap=="export-proxy" && !Path.GetFileName(Get("application","bootstrap_dll").Replace('/','\\')).Equals("version.dll",StringComparison.OrdinalIgnoreCase)) ||
+                       (Section("application").TryGetValue("arguments",out configured) && ((IList)configured).Count!=0))
+                        throw new FormatException("chrome-profile requires portable Chrome, launcher or VERSION.dll, and empty arguments");
+                }
+                if(instancePolicy=="brave-profile") {
+                    object configured;
+                    if(Get("application","mode")!="portable" || bootstrap!="launcher" ||
+                       !Path.GetFileName(Get("application","executable").Replace('/','\\')).Equals("brave.exe",StringComparison.OrdinalIgnoreCase) ||
+                       (Section("application").TryGetValue("arguments",out configured) && ((IList)configured).Count!=0))
+                        throw new FormatException("brave-profile requires portable Brave, launcher, and empty arguments");
+                }
                 if(bootstrap=="export-proxy" || bootstrap=="named-export") {
                     string dll=Local(Get("application","bootstrap_dll"));
                     if(!dll.EndsWith(".dll",StringComparison.OrdinalIgnoreCase) || !File.Exists(dll))throw new FormatException("Missing bootstrap DLL");

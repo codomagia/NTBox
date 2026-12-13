@@ -96,7 +96,9 @@ static BOOL WINAPI destroy(HWND window) {
 }
 unsigned nb_shell_initialize(void) {
     wchar_t flag[8],root[32768],path[32768],relative[1024];
-    if(nb_capture || GetEnvironmentVariableW(L"NTBOX_TASKBAR",flag,8)!=1 || flag[0]!=L'1')return 0;
+    if(nb_capture || GetEnvironmentVariableW(L"NTBOX_TASKBAR",flag,8)!=1 ||
+       (flag[0]!=L'1' && flag[0]!=L'2'))return 0;
+    int direct=flag[0]==L'2';
     DWORD n=GetEnvironmentVariableW(L"NTBOX_BUNDLE_ROOT",root,32768);
     if(!n || n+2048+64>=32768)return ERROR_INVALID_PARAMETER;
     swprintf(path,32768,L"%ls\\.ntbox\\launch.bin",root);FILE *file=_wfopen(path,L"rb");
@@ -105,7 +107,9 @@ unsigned nb_shell_initialize(void) {
     if(!ok || !*relative || wcschr(relative,L':') || *relative=='/' || *relative=='\\')return ERROR_INVALID_DATA;
     swprintf(path,32768,L"%ls\\%ls",root,relative);for(wchar_t *p=path;*p;p++)if(*p=='/')*p='\\';
     if(wcslen(path)+8>=32768)return ERROR_FILENAME_EXCED_RANGE;
-    swprintf(command,32768,L"\"%ls\\Start.exe\"",root);swprintf(icon,32768,L"%ls,0",path);
+    if(direct)swprintf(command,32768,L"\"%ls\"",path);
+    else swprintf(command,32768,L"\"%ls\\Start.exe\"",root);
+    swprintf(icon,32768,L"%ls,0",path);
     wchar_t *leaf=wcsrchr(path,L'\\');wcsncpy(label,leaf?leaf+1:path,1023);
     wchar_t *extension=wcsrchr(label,L'.');if(extension && !_wcsicmp(extension,L".exe"))*extension=0;
     uint64_t hash=UINT64_C(14695981039346656037);

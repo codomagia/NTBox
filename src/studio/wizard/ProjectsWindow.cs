@@ -16,7 +16,7 @@ using System.Windows.Markup;
 using NTBox.Projects;
 using Forms=System.Windows.Forms;
 
-[assembly: AssemblyTitle("NTBox Studio exp 2.0.0")]
+[assembly: AssemblyTitle("NTBox Studio")]
 [assembly: AssemblyVersion("2.0.0.0")]
 
 namespace NTBox.ProjectStudio {
@@ -64,7 +64,7 @@ namespace NTBox.ProjectStudio {
         public ProjectsWindow(Catalog service,string projectId=null,string preferencesFile=null) {
             catalog=service;initialProject=projectId;settingsFile=preferencesFile??WorkspaceSettings.FilePath(null);
             list.Background=new SolidColorBrush(Color.FromRgb(247,248,250));list.Template=ProjectListTemplate;list.ItemContainerStyle=ProjectItemStyle;
-            Window=new Window {Title="NTBox Studio exp 2.0.0 — проекты",Width=1000,Height=660,MinWidth=840,MinHeight=540,WindowStartupLocation=WindowStartupLocation.CenterScreen,FontFamily=new FontFamily("Segoe UI"),FontSize=12,Background=new SolidColorBrush(Color.FromRgb(255,255,255))};
+            Window=new Window {Title="NTBox Studio — проекты",Width=1000,Height=660,MinWidth=840,MinHeight=540,WindowStartupLocation=WindowStartupLocation.CenterScreen,FontFamily=new FontFamily("Segoe UI"),FontSize=12,Background=new SolidColorBrush(Color.FromRgb(255,255,255))};
             var shell=new Grid {Background=Window.Background};shell.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(180)});shell.ColumnDefinitions.Add(new ColumnDefinition {Width=new GridLength(132)});shell.ColumnDefinitions.Add(new ColumnDefinition());shell.RowDefinitions.Add(new RowDefinition());shell.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});Window.Content=shell;ApplyLightStyles(Window);
             var sidebar=new Grid {Background=new SolidColorBrush(Color.FromRgb(247,248,250))};
             foreach(var h in new[]{GridLength.Auto,GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star),GridLength.Auto})sidebar.RowDefinitions.Add(new RowDefinition {Height=h});
@@ -219,7 +219,7 @@ namespace NTBox.ProjectStudio {
                 if(render!=null)view.Window.ContentRendered+=async(s,e)=>await view.RenderReady(render);
                 app.Run(view.Window);return 0;
             }catch(Exception error) {
-                if(args.Length>0&&args[0]=="--catalog")Console.WriteLine(Catalog.Json().Serialize(new {success=false,error=error.Message}));else MessageBox.Show(error.Message,"NTBox Studio exp 2.0.0");return 1;
+                if(args.Length>0&&args[0]=="--catalog")Console.WriteLine(Catalog.Json().Serialize(new {success=false,error=error.Message}));else MessageBox.Show(error.Message,"NTBox Studio");return 1;
             }
         }
     }

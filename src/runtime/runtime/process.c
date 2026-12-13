@@ -24,7 +24,7 @@ static unsigned load_process_policy(void) {
     if(file) {
         int ok=fread(launch,1,sizeof(launch),file)==sizeof(launch) && !memcmp(launch,"NBL1",4);fclose(file);
         if(!ok)return ERROR_INVALID_DATA;memcpy(&version,launch+4,4);
-        if(version!=2 && version!=3)return ERROR_INVALID_DATA;
+        if(version<2 || version>5)return ERROR_INVALID_DATA;
     } else return ERROR_FILE_NOT_FOUND;
     swprintf(path,32768,L"%ls\\.ntbox\\processes.bin",context[2]);
     DWORD attributes=GetFileAttributesW(path);

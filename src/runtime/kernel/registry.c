@@ -25,6 +25,11 @@ struct nb_registry {
 };
 static void *alloc(size_t size) { return HeapAlloc(GetProcessHeap(), 8, size ? size : 1); }
 static void release(void *p) { if(p) HeapFree(GetProcessHeap(), 0, p); }
+static void release_data(void *p, size_t size) {
+    volatile unsigned char *bytes=p;
+    if(bytes) while(size--) *bytes++=0;
+    release(p);
+}
 static void copy(void *d, const void *s, size_t n) {
     unsigned char *dst=d; const unsigned char *src=s;
     while(n--) *dst++=*src++;
@@ -124,7 +129,7 @@ static unsigned put(value **head,const nb_char *name,unsigned type,const void *d
     /* Replace one overlay value atomically under the database lock. */
     value **at=head;
     while(*at && !equal((*at)->name,name)) at=&(*at)->next;
-    if(*at) { value *old=*at; v->next=old->next; *at=v; release(old->name); release(old->data);
+    if(*at) { value *old=*at; v->next=old->next; *at=v; release(old->name); release_data(old->data,old->size);
         release(old->relative); release(old->before); release(old->after); release(old); }
     else { v->next=*head; *head=v; }
     return NB_OK;
@@ -156,7 +161,7 @@ static unsigned create_locked(nb_registry *db,const nb_char *path,unsigned view,
 }
 NB_API nb_registry *nb_new(void) { return alloc(sizeof(nb_registry)); }
 static void free_values(value *v) {
-    while(v) { value *next=v->next; release(v->name); release(v->data);
+    while(v) { value *next=v->next; release(v->name); release_data(v->data,v->size);
         release(v->relative); release(v->before); release(v->after); release(v); v=next; }
 }
 NB_API void nb_free(nb_registry *db) {

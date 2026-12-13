@@ -205,15 +205,23 @@ static LSTATUS WINAPI impl_delete_value(HKEY h,LPCWSTR name) {
     }
     ReleaseSRWLockExclusive(&lock); return st;
 }
-static LSTATUS WINAPI impl_delete_key(HKEY root,LPCWSTR sub) {
-    int mapped=nb_capture?0:mapped_path(root,sub);
-    if(!mapped) return RegDeleteKeyW(root,sub);
-    if(mapped<0) return -mapped;
-    HKEY h=NULL; unsigned st=open_virtual(root,sub,0,KEY_ALL_ACCESS,&h,NULL,0);
+static LSTATUS delete_virtual_key(HKEY root,LPCWSTR sub,REGSAM view) {
+    HKEY h=NULL; unsigned st=open_virtual(root,sub,0,DELETE|view,&h,NULL,0);
     if(st) return st;
     AcquireSRWLockExclusive(&lock); local_key *k=find(h);
     nb_message m={0}; m.op=NB_DELETE_KEY; m.handle=k->remote; st=call(&m);
     ReleaseSRWLockExclusive(&lock); (void)impl_close(h); return st;
+}
+static LSTATUS WINAPI impl_delete_key(HKEY root,LPCWSTR sub) {
+    int mapped=mapped_path(root,sub);
+    if(!mapped) return RegDeleteKeyW(root,sub);
+    if(mapped<0) return -mapped;
+    return delete_virtual_key(root,sub,0);
+}
+LSTATUS nb_reg_delete_key_ex(HKEY root,LPCWSTR sub,REGSAM view,DWORD reserved) {
+    if(!sub || !*sub || reserved || (view&~(KEY_WOW64_32KEY|KEY_WOW64_64KEY)))
+        return ERROR_INVALID_PARAMETER;
+    return delete_virtual_key(root,sub,view);
 }
 static LSTATUS WINAPI impl_enum_key(HKEY h,DWORD index,LPWSTR name,LPDWORD chars,LPDWORD reserved,
     LPWSTR cls,LPDWORD cls_chars,PFILETIME time) {
@@ -410,6 +418,11 @@ static LSTATUS WINAPI hook_delete_value(HKEY h,LPCWSTR name) {
 static LSTATUS WINAPI hook_delete_key(HKEY h,LPCWSTR sub) {
     TRACE(nb_file_event *event=nb_reg_trace_begin("RegDeleteKeyW",h,sub,NULL,0)); FINISH(impl_delete_key(h,sub));
 }
+static LSTATUS WINAPI hook_delete_key_ex(HKEY h,LPCWSTR sub,REGSAM view,DWORD reserved) {
+    TRACE(nb_file_event *event=nb_reg_trace_begin("RegDeleteKeyExW",h,sub,NULL,view));
+    int mapped=mapped_path(h,sub);
+    FINISH(mapped<0?-mapped:mapped?nb_reg_delete_key_ex(h,sub,view,reserved):RegDeleteKeyExW(h,sub,view,reserved));
+}
 static LSTATUS WINAPI hook_enum_key(HKEY h,DWORD index,LPWSTR name,LPDWORD chars,LPDWORD reserved,
     LPWSTR cls,LPDWORD cls_chars,PFILETIME time) {
     TRACE(nb_file_event *event=nb_reg_trace_begin("RegEnumKeyExW",h,NULL,NULL,0));
@@ -436,7 +449,7 @@ static nb_binding bindings[]={
     REG_BIND("RegGetValueW",hook_get_value),
     REG_BIND("RegOpenKeyExW",hook_open),REG_BIND("RegCreateKeyExW",hook_create),REG_BIND("RegSetValueExW",hook_set),
     REG_BIND("RegQueryValueExW",hook_query),REG_BIND("RegCloseKey",hook_close),REG_BIND("RegDeleteValueW",hook_delete_value),
-    REG_BIND("RegDeleteKeyW",hook_delete_key),REG_BIND("RegEnumKeyExW",hook_enum_key),REG_BIND("RegEnumValueW",hook_enum_value),
+    REG_BIND("RegDeleteKeyW",hook_delete_key),REG_BIND("RegDeleteKeyExW",hook_delete_key_ex),REG_BIND("RegEnumKeyExW",hook_enum_key),REG_BIND("RegEnumValueW",hook_enum_value),
     REG_BIND("RegQueryInfoKeyW",hook_info)
 };
 int nb_reg_tagged(HANDLE h) { return tagged((HKEY)h); }
@@ -503,11 +516,13 @@ __declspec(dllexport) DWORD WINAPI NtboxInitialize(LPVOID unused) {
             if(!suffix || !*suffix) return ERROR_INVALID_DATA;
         }
     }
-    unsigned st=nb_native_initialize(); if(st) return st;
+    unsigned st=nb_capture?0:nb_state_access_initialize(); if(st) return st;
+    st=nb_native_initialize(); if(st) return st;
     st=nb_process_initialize(); if(st) return st;
     st=nb_files_initialize(); if(st) return st;
     st=nb_capture?0:nb_com_initialize(); if(st) return st;
     st=nb_shell_initialize(); if(st) return st;
+    st=nb_credentials_initialize(); if(st) return st;
     st=nb_modules_initialize(); if(st) return st;
     st=nb_registry_early_initialize(); if(st) return st;
     active=1;

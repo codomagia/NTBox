@@ -21,7 +21,7 @@ def build():
     shared += [ROOT / 'src/management/csharp/Profile.cs', ROOT / 'src/management/csharp/inspection/BundleInspection.cs']
     artifacts = []
     for label, target_type, entry, extra in (
-        ('NTBox Studio exp 2.0.0.exe', 'winexe', 'src/studio/wizard/ProjectsWindow.cs', wpf),
+        ('NTBox Studio.exe', 'winexe', 'src/studio/wizard/ProjectsWindow.cs', wpf),
         ('NTBox Projects CLI.exe', 'exe', 'src/cli/ProjectProgram.cs', []),
     ):
         target = (out if target_type == "winexe" else ROOT / "artifacts/cli") / label
@@ -39,7 +39,7 @@ def build():
                               sources=[dict(path=p.relative_to(ROOT).as_posix(), sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in sources]))
     (out / 'build-info.json').write_text(json.dumps(dict(version='2.0.0', experimental=True,
         target_framework='net472', artifacts=artifacts), indent=2), encoding='utf-8')
-    return out / 'NTBox Studio exp 2.0.0.exe'
+    return out / 'NTBox Studio.exe'
 
 
 if __name__ == '__main__':

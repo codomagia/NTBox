@@ -190,8 +190,16 @@ class StudioExecutableTests(unittest.TestCase):
             base=Path(name);config=self.fixture(base);plan=config.parent/'.ntbox/launch.bin'
             plan.write_bytes(b'NBL1'+struct.pack('<I',3)+hashlib.sha256(config.read_bytes()).digest())
             (config.parent/'.ntbox/processes.bin').write_bytes(b'NBP1'+struct.pack('<II',1,0)+hashlib.sha256(config.read_bytes()).digest())
+            import zlib
+            (config.parent/'.ntbox/credentials.bin').write_bytes(b'NBK1'+struct.pack('<II',0,zlib.crc32(bytes(4)))+hashlib.sha256(config.read_bytes()).digest())
             out=base/'inspection.json';self.invoke('--inspect',config,out)
             self.assertTrue(json.loads(out.read_bytes())['plans_match'])
+            credential_plan=config.parent/'.ntbox/credentials.bin'
+            valid=credential_plan.read_bytes()
+            credential_plan.write_bytes(valid[:8]+bytes([valid[8]^1])+valid[9:])
+            self.invoke('--inspect',config,out)
+            self.assertFalse(json.loads(out.read_bytes())['plans_match'])
+            credential_plan.write_bytes(valid)
             config.write_bytes(config.read_bytes()+b'\n# changed\n');self.invoke('--inspect',config,out)
             self.assertFalse(json.loads(out.read_bytes())['plans_match'])
 

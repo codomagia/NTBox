@@ -14,7 +14,7 @@ using Microsoft.Win32;
 using NTBox.Inspection;
 using NTBox.Studio;
 
-[assembly: AssemblyTitle("NTBox Studio exp 1.0.0")]
+[assembly: AssemblyTitle("NTBox Inspector")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
 namespace NTBox.Experimental {
@@ -47,11 +47,11 @@ namespace NTBox.Experimental {
         }
         void Heading(string title,string hint) {body.Children.Add(Label(title,23));var label=Label(hint,13);label.Foreground=Muted;label.Margin=new Thickness(0,0,0,16);body.Children.Add(label);}
         public Explorer() {
-            Window=new Window {Title="NTBox Studio exp 1.0.0 — все настройки и данные",Width=1160,Height=880,MinWidth=820,MinHeight=600,
+            Window=new Window {Title="NTBox Inspector — все настройки и данные",Width=1160,Height=880,MinWidth=820,MinHeight=600,
                 WindowStartupLocation=WindowStartupLocation.CenterScreen,Background=new SolidColorBrush(Color.FromRgb(242,245,249)),FontFamily=new FontFamily("Segoe UI"),FontSize=14};
             var grid=new Grid {Background=Window.Background};grid.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});grid.RowDefinitions.Add(new RowDefinition());grid.RowDefinitions.Add(new RowDefinition {Height=GridLength.Auto});Window.Content=grid;
             var header=new StackPanel {Margin=new Thickness(24,18,24,14)};
-            header.Children.Add(Label("NTBox Studio  /  exp 1.0.0",26));
+            header.Children.Add(Label("NTBox Inspector",26));
             header.Children.Add(Label("Настройки, подготовленные ресурсы и накопленные данные разделены по вкладкам. Поля можно выделять и копировать. Рабочие файлы здесь не редактируются.",13));
             var row=new DockPanel();open.Content="Открыть комплект…";refresh.Content="Обновить";
             foreach(var button in new[]{open,refresh}){button.Padding=new Thickness(14,7,14,7);button.Margin=new Thickness(0,0,8,0);DockPanel.SetDock(button,Dock.Left);row.Children.Add(button);}
@@ -184,7 +184,7 @@ namespace NTBox.Experimental {
                 app.Run(explorer.Window);return 0;
             }catch(Exception error) {
                 if(args.Length>0 && args[0].StartsWith("--",StringComparison.Ordinal)){Console.Error.WriteLine(error);return 1;}
-                MessageBox.Show(error.Message,"NTBox Studio exp 1.0.0",MessageBoxButton.OK,MessageBoxImage.Error);return 1;
+                MessageBox.Show(error.Message,"NTBox Inspector",MessageBoxButton.OK,MessageBoxImage.Error);return 1;
             }
         }
     }

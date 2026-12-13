@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import warnings
+import zlib
 ROOT=Path(__file__).resolve().parents[2]
 if not (ROOT/'release.json').is_file():
     ROOT=ROOT.parent
@@ -18,6 +19,7 @@ from ntbox.workspace import require_external,artifact
 from ntbox.native_profile import compile_base, identity
 from ntbox.file_plan import compile_redirects, compile_trace
 from ntbox.com_plan import compile_com
+from ntbox.state_access import access_paths
 from ntbox.com_registry import resolve as resolve_com
 from ntbox.registry_ownership import resolve as resolve_ownership
 
@@ -46,6 +48,8 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
     app=bundle['config']['application']; paths=bundle['paths']
     named=app.get('bootstrap')=='named-export'
     if named and arch!='x64': raise ValueError('Named-export bootstrap currently requires x64')
+    if app.get('instance_policy')=='chrome-profile' and app.get('bootstrap')=='export-proxy' and arch!='x64':
+        raise ValueError('Chrome profile VERSION.dll bootstrap requires x64')
     entry_plan=None
     if named:
         from ntbox.bundle import local
@@ -56,8 +60,8 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
     capture=app['mode']=='capture'
     processes=bundle['config'].get('processes',{})
     process_flags=(1 if app['children']=='none' else 0)|(2 if processes.get('restricted_token')=='host' else 0)|(4 if processes.get('prefer_system32',False) else 0)
-    # 2 and 3 are the current capture/portable variants; policy is always required.
-    process_version=2 if capture else 3
+    portable_versions = {'native': 3, 'firefox-profile': 4, 'chrome-profile': 5, 'brave-profile': 5}
+    launch_version = 2 if capture else portable_versions[app.get('instance_policy', 'native')]
     process_plan=struct.pack('<4sII',b'NBP1',1,process_flags)+hashlib.sha256(config.read_bytes()).digest()
     profile=hashlib.sha256(config.read_bytes()).hexdigest() if capture else identity(config.read_bytes(),paths['snapshot'].read_bytes(),paths['path_rules'].read_bytes(),view)
     if capture:
@@ -74,7 +78,8 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
     if report['unresolved_paths']:
         warnings.warn(f"Preserving {len(report['unresolved_paths'])} unresolved registry paths; "
                       'see .ntbox/reports/native-profile.json',stacklevel=2)
-    directories=set(report['directories'])
+    access = access_paths(bundle['config'], root, paths['state'])
+    directories=set(report['directories']) | set(access)
     if not capture:
         for rule in bundle['config'].get('redirects',[]):
             parent=(root/rule['target']).resolve().parent
@@ -84,7 +89,7 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
     report['directories']=directories
     if len(directories)>32: raise ValueError('Too many state directories')
     directory_plan=struct.pack('<4sI',b'NBD1',len(directories))+b''.join(wide(p,1024) for p in directories)
-    plan=struct.pack('<4sI',b'NBL1',process_version)+hashlib.sha256(config.read_bytes()).digest()
+    plan=struct.pack('<4sI',b'NBL1',launch_version)+hashlib.sha256(config.read_bytes()).digest()
     for name in ('executable','working_directory','state'):
         plan+=wide(paths[name].relative_to(root).as_posix(),1024)
     plan+=wide(subprocess.list2cmdline(app['arguments']),8192)+wide(profile,65)
@@ -106,7 +111,7 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
         helper=artifact('managed',root=ROOT)
         if not helper.is_file(): raise ValueError('Build managed bootstrap first: python scripts/build_managed.py')
         sources.append(helper); targets.append(out/'.ntbox/runtime/ntbox_managed.dll')
-    if any((out/'.ntbox'/p).exists() for p in ('bootstrap.bin','processes.bin','launch.bin','owned.bin','base.bin','directories.bin','redirects.bin','trace.bin','registry-trace.bin','com.bin','com')):
+    if any((out/'.ntbox'/p).exists() for p in ('bootstrap.bin','processes.bin','launch.bin','owned.bin','base.bin','directories.bin','redirects.bin','trace.bin','registry-trace.bin','credentials.bin','state-access.bin','com.bin','com')):
         raise ValueError('Refusing to overwrite packaged plans')
     if any(p.exists() for p in targets): raise ValueError('Refusing to overwrite existing packaged launcher')
     if any((out/name).exists() for name in com_manifests): raise ValueError('Refusing to overwrite COM manifest')
@@ -118,6 +123,16 @@ def package(config,arch='x64',*,allow_unresolved_paths=False,project_identity=No
         target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(source,target)
     (out/'.ntbox/launch.bin').write_bytes(plan)
     (out/'.ntbox/processes.bin').write_bytes(process_plan)
+    credential_targets = bundle['config'].get('credentials', {}).get('targets', [])
+    credential_records = b''.join(wide(name, 128) for name in credential_targets)
+    credential_count = struct.pack('<I', len(credential_targets))
+    credential_plan = b'NBK1' + credential_count
+    credential_plan += struct.pack('<I', zlib.crc32(credential_count + credential_records))
+    credential_plan += hashlib.sha256(config.read_bytes()).digest() + credential_records
+    (out/'.ntbox/credentials.bin').write_bytes(credential_plan)
+    if access:
+        access_plan = struct.pack('<4sI', b'NBA1', len(access)) + plan[8:40]
+        (out/'.ntbox/state-access.bin').write_bytes(access_plan + b''.join(wide(p,1024) for p in access))
     if entry_plan is not None: (out/'.ntbox/bootstrap.bin').write_bytes(entry_plan)
     if not capture:
         (out/'.ntbox/owned.bin').write_bytes(ownership)

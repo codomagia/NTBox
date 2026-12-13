@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-GUI = ROOT / 'artifacts/studio/wizard/NTBox Studio exp 2.0.0.exe'
+GUI = ROOT / 'artifacts/studio/wizard/NTBox Studio.exe'
 CLI = ROOT / 'artifacts/cli/NTBox Projects CLI.exe'
 
 HARNESS = r'''

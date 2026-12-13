@@ -172,7 +172,7 @@ namespace NTBox.Studio {
         static Dictionary<string,object> Update(string root,Dictionary<string,string> options,Action<int,string> progress) {
             var profile=Profile.Open(Path.Combine(root,"ntbox.toml"));if(!profile.PlansMatch())throw new IOException("Configuration and launch plan must match; repackage profile changes");
             byte[] header;using(var stream=File.OpenRead(Path.Combine(root,".ntbox","launch.bin"))) {header=new byte[8];if(stream.Read(header,0,8)!=8)throw new IOException("Invalid launch plan");}
-            uint version=BitConverter.ToUInt32(header,4);if(version!=2 && version!=3)throw new IOException("Unsupported launch plan version");
+            uint version=BitConverter.ToUInt32(header,4);if(version<2 || version>5)throw new IOException("Unsupported launch plan version");
             bool proxy=profile.Get("application","bootstrap","launcher")!="launcher";
             ushort machine=Machine(proxy?profile.Local(profile.Get("application","bootstrap_dll")):Path.Combine(root,"Start.exe"));string arch=machine==0x14c?"x86":machine==0x8664?"x64":null;
             if(arch==null || (Get(options,"arch")!="" && Get(options,"arch")!=arch))throw new IOException("Bundle architecture mismatch");

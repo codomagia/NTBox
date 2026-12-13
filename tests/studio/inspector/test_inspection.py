@@ -10,7 +10,7 @@ import unittest
 import zlib
 
 ROOT = Path(__file__).resolve().parents[3]
-EXE = ROOT / 'artifacts/studio/inspector/NTBox Studio exp 1.0.0.exe'
+EXE = ROOT / 'artifacts/studio/inspector/NTBox Inspector.exe'
 
 
 def nbs(records):
@@ -95,6 +95,15 @@ owned_keys = ["HKEY_CURRENT_USER\\\\Software\\\\InspectorFixture"]
         self.assertEqual(source['Values'], 2)
         for token in ('view=32', 'view=64', 'type=4', '42', 'type=99', '00 FF'):
             self.assertIn(token, source['Text'])
+
+    def test_credential_bytes_are_not_shown_in_registry_preview(self):
+        key = r'HKEY_CURRENT_USER\Software\NTBox\PortableCredentials'
+        raw = nbs([(0, 64, key, None, 0, b''),
+                   (1, 64, key, 'test-entry', 3, b'\x11\x22\x33\x44')])
+        (self.bundle / 'state/registry-test.bin').write_bytes(raw)
+        source = next(p for p in self.inspect()['Sources'] if p['Path'] == 'state/registry-test.bin')
+        self.assertIn('данные входа скрыты', source['Text'])
+        self.assertNotIn('11 22 33 44', source['Text'])
 
     def test_corrupt_crc_is_reported_instead_of_decoding_registry(self):
         data = bytearray(nbs([(0, 64, 'HKEY_CURRENT_USER', None, 0, b'')]))

@@ -18,7 +18,7 @@
 и распакуй его параметром `/ExtractDir=<абсолютный путь>` (нужен каталог `core`
 с `firefox.exe` и `application.ini`).
 
-Собери NTBox по [руководству](../management/PREPARATION.md), затем собери
+Собери NTBox по [руководству](../../management/PREPARATION.md), затем собери
 x64-переходник `VCRUNTIME140_1.dll` из корня исходников NTBox:
 
 ```powershell

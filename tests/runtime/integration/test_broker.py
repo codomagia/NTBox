@@ -60,6 +60,42 @@ class BrokerTests(unittest.TestCase):
                            creationflags=subprocess.CREATE_NO_WINDOW,env=dict(os.environ,NTBOX_SESSION=SESSION))
         self.children.append(p)
         return pipe,p
+
+    def test_credential_mutation_rolls_back_if_checkpoint_fails(self):
+        path = r'HKEY_CURRENT_USER\Software\NTBox\PortableCredentials'
+        pipe, process = self.start()
+        self.assertEqual(request(pipe, 13, 'fixture', b'old', view=64, path=path)[0], 0)
+        before = self.state.read_bytes()
+        handle = K.CreateFileW(str(self.state), 0x80000000, 3, None, 3, 0, None)
+        self.assertNotEqual(handle, C.c_void_p(-1).value)
+        try:
+            self.assertNotEqual(request(pipe, 13, 'fixture', b'new', view=64, path=path)[0], 0)
+            self.assertEqual(request(pipe, 2, 'fixture', view=64, path=path), (0, b'old'))
+            self.assertNotEqual(request(pipe, 14, 'fixture', view=64, path=path)[0], 0)
+            self.assertEqual(request(pipe, 2, 'fixture', view=64, path=path), (0, b'old'))
+            self.assertEqual(self.state.read_bytes(), before)
+        finally:
+            K.CloseHandle(handle)
+        self.assertEqual(request(pipe, 14, 'fixture', view=64, path=path)[0], 0)
+        self.assertEqual(request(pipe, 2, 'fixture', view=64, path=path)[0], 2)
+        self.assertEqual(request(pipe, 5)[0], 0)
+        self.assertEqual(process.wait(timeout=5), 0)
+
+    def test_concurrent_credential_writes_survive_restart(self):
+        from concurrent.futures import ThreadPoolExecutor
+        path = r'HKEY_CURRENT_USER\Software\NTBox\PortableCredentials'
+        pipe, process = self.start()
+        def write(index):
+            return request(pipe, 13, f'fixture-{index}', bytes([index]), view=64, path=path)[0]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            self.assertEqual(list(pool.map(write, range(8))), [0] * 8)
+        self.assertEqual(request(pipe, 5)[0], 0)
+        self.assertEqual(process.wait(timeout=5), 0)
+        pipe, process = self.start()
+        for index in range(8):
+            self.assertEqual(request(pipe, 2, f'fixture-{index}', view=64, path=path), (0, bytes([index])))
+        self.assertEqual(request(pipe, 5)[0], 0)
+        self.assertEqual(process.wait(timeout=5), 0)
     def test_info_wire_layout_bound_handle_and_views(self):
         import struct
         pipe,p=self.start()

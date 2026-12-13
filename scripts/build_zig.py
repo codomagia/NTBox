@@ -64,6 +64,8 @@ def main():
             str(ROOT/'src/runtime/runtime/files_ansi.c'),str(ROOT/'src/runtime/runtime/files_native.c'),
             str(ROOT/'src/runtime/runtime/file_trace.c'),
             str(ROOT/'src/runtime/runtime/shell.c'),
+            str(ROOT/'src/runtime/runtime/credentials.c'),
+            str(ROOT/'src/runtime/runtime/state_access.c'),
             str(ROOT/'src/runtime/runtime/process.c'),str(ROOT/'src/runtime/launcher/inject.c'),
             '-ladvapi32','-lpsapi','-lole32','-luser32','-lshell32','-o',str(out/'ntbox_runtime.dll')],check=True)
         for name in ('startup_plugin','late_plugin'):
@@ -84,6 +86,8 @@ def main():
         for source,name,libs in [('src/runtime/launcher/start.c','Start.exe',['-lbcrypt','-lpsapi','-lshell32','-luser32','-Wl,--subsystem,windows']),
                                  ('tests/runtime/integration/lifecycle_app.c','lifecycle_app.exe',[]),
                                  ('tests/runtime/integration/registry_app.c','registry_app.exe',['-ladvapi32']),
+                                 ('tests/runtime/integration/credential_app.c','credential_app.exe',['-ladvapi32','-lversion']),
+                                 ('tests/runtime/integration/state_access_app.c','state_access_app.exe',['-lversion']),
                                  ('tests/runtime/integration/predefined_registry_app.c','predefined_registry_app.exe',['-ladvapi32']),
                                  ('tests/runtime/integration/early_registry_app.c','early_registry_app.exe',['-ladvapi32']),
                                  ('tests/runtime/integration/provider_registry_app.c','provider_registry_app.exe',['-ladvapi32','-loleaut32','-luuid']),
@@ -112,6 +116,13 @@ def main():
             '-o',str(out/'module_retry.exe')],check=True)
         subprocess.run([str(out/'module_retry.exe')],check=True,timeout=10)
     env = dict(os.environ, NTBOX_NATIVE_DIR=str(ROOT/'artifacts/runtime/native-zig/x64'))
+    # The credential integration test exercises the early VERSION.dll entry
+    # for both architectures, including a clean checkout without build artifacts.
+    from build_proxy import build as build_proxy
+    bootstrap = ROOT/'src/runtime/bootstrap'
+    for arch in ('x86', 'x64'):
+        build_proxy(arch, definition=bootstrap/'version.def', dll_name='VERSION.dll',
+                    export_wrapper=bootstrap/'version.c', entry_mode='entry')
     subprocess.run([sys.executable, str(ROOT/'tests/runtime/integration/test_registry_native.py')], env=env, check=True)
     subprocess.run([sys.executable, str(ROOT/'tests/runtime/integration/test_checkpoint.py')], env=env, check=True)
     subprocess.run([sys.executable, str(ROOT/'tests/runtime/integration/test_broker.py')], env=env, check=True)

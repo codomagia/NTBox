@@ -80,6 +80,37 @@ static PSECURITY_DESCRIPTOR pipe_acl(void) {
     if(sid) LocalFree(sid);
     free(user); CloseHandle(token); return sd;
 }
+
+/* A failed checkpoint must not leave a successful-looking in-memory change. */
+static unsigned credential_mutation(nb_registry *db, message *m, const wchar_t *path,
+                                    const unsigned char profile[32], int *fatal) {
+    static const wchar_t key_path[] = L"HKEY_CURRENT_USER\\Software\\NTBox\\PortableCredentials";
+    if (m->handle || m->view != 64 || wcscmp(m->path, key_path) || !m->name[0]) return ERROR_INVALID_PARAMETER;
+    nb_key *key = NULL;
+    unsigned st = m->op == NB_CREDENTIAL_SET ?
+        nb_create(db, (const nb_char *)m->path, m->view, &key, NULL) :
+        nb_open(db, (const nb_char *)m->path, m->view, &key);
+    if (st) return st;
+    unsigned old_type = 0, old_size = sizeof(m->data);
+    unsigned char old_data[sizeof(m->data)];
+    unsigned previous = nb_query(db, key, (const nb_char *)m->name, &old_type, old_data, &old_size);
+    if (previous != 0 && previous != NB_NOT_FOUND) return previous;
+    if (m->op == NB_CREDENTIAL_DELETE && previous == NB_NOT_FOUND) return NB_NOT_FOUND;
+    st = m->op == NB_CREDENTIAL_SET ?
+        nb_set(db, key, (const nb_char *)m->name, m->type, m->data, m->size) :
+        nb_delete_value(db, key, (const nb_char *)m->name);
+    if (!st) {
+        st = nb_save_file(db, path, profile);
+        if (st) {
+            unsigned rollback = previous == 0 ?
+                nb_set(db, key, (const nb_char *)m->name, old_type, old_data, old_size) :
+                nb_delete_value(db, key, (const nb_char *)m->name);
+            if (rollback) *fatal = 1;
+        }
+    }
+    SecureZeroMemory(old_data, sizeof(old_data));
+    return st;
+}
 int wmain(int argc,wchar_t **argv) {
     if(argc!=4 && argc!=6) return 64;
     wchar_t owner_pid[16];
@@ -141,6 +172,11 @@ int wmain(int argc,wchar_t **argv) {
                 if(m.handle && !r) st=ERROR_INVALID_HANDLE;
                 else {
                 switch(m.op) {
+                case NB_CREDENTIAL_SET: case NB_CREDENTIAL_DELETE: {
+                    int fatal=0;
+                    st=credential_mutation(db,&m,argv[2],profile,&fatal);
+                    if(fatal)stop=2;
+                    break; }
                 case 1:
                     if(r) { key=r->key; st=0; } else st=nb_create(db,(nb_char*)m.path,m.view,&key,NULL);
                     if(!st) st=nb_set(db,key,(nb_char*)m.name,m.type,m.data,m.size);
@@ -189,6 +225,7 @@ int wmain(int argc,wchar_t **argv) {
               if((m.op!=2 && m.op!=NB_INFO) || st) { if(m.op!=9 && m.op!=10) m.size=0; memset(m.data,0,sizeof(m.data)); }
             else if(m.size<4096) memset(m.data+m.size,0,4096-m.size);
             if(transfer(pipe,&m,sizeof(m),TRUE)) { unsigned char ack; transfer(pipe,&ack,1,FALSE); }
+            SecureZeroMemory(&m,sizeof(m));
         }
         DisconnectNamedPipe(pipe);
     }
@@ -196,5 +233,5 @@ int wmain(int argc,wchar_t **argv) {
         stop=nb_save_file(db,argv[2],profile)==0;
     if(lifetime_owner) CloseHandle(lifetime_owner);
     for(unsigned i=0;i<1024;i++) if(handles[i].key) CloseHandle(handles[i].process);
-    CloseHandle(pipe); nb_free(db); CloseHandle(owner); return stop?0:70;
+    CloseHandle(pipe); nb_free(db); CloseHandle(owner); return stop==1?0:70;
 }

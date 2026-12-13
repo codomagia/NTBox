@@ -17,6 +17,7 @@ LSTATUS nb_reg_query(HKEY,LPCWSTR,LPDWORD,LPBYTE,LPDWORD);
 LSTATUS nb_reg_close(HKEY);
 LSTATUS nb_reg_delete_value(HKEY,LPCWSTR);
 LSTATUS nb_reg_delete_key(HKEY,LPCWSTR);
+LSTATUS nb_reg_delete_key_ex(HKEY,LPCWSTR,REGSAM,DWORD);
 LSTATUS nb_reg_delete_handle(HKEY);
 LSTATUS nb_reg_enum_key(HKEY,DWORD,LPWSTR,LPDWORD);
 LSTATUS nb_reg_enum_value(HKEY,DWORD,LPWSTR,LPDWORD,LPDWORD,LPBYTE,LPDWORD);

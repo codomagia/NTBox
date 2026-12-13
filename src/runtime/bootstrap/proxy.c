@@ -10,6 +10,22 @@
 #include <stdlib.h>
 #include <string.h>
 #include "client.h"
+#ifdef NTBOX_PROXY_NAMED_EXPORT
+#include <shellapi.h>
+#include "../launcher/firefox_instance.h"
+#endif
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+#include <shellapi.h>
+#include "../launcher/chrome_instance.h"
+#endif
+#ifdef NTBOX_PROXY_ACTIVATE_EXISTING
+#include <shellapi.h>
+#ifdef NTBOX_PROXY_CHROMIUM_PROFILE_DIR
+#include "../launcher/chrome_instance.h"
+#else
+#include "../launcher/instance_guard.h"
+#endif
+#endif
 #if defined(__i386__)
 #define ENTRY_BYTES 5
 #define PROXY_MODE "proxy-entry-x86"
@@ -120,7 +136,7 @@ static unsigned initialize(void) {
     FILE *file=_wfopen(filename,L"rb"); if(!file) return 65;
     launch_plan *p=calloc(1,sizeof(*p)); if(!p) { fclose(file); return ERROR_NOT_ENOUGH_MEMORY; }
     int valid=fread(p,1,sizeof(*p),file)==sizeof(*p) && fgetc(file)==EOF; fclose(file);
-    if(!valid || memcmp(p->magic,"NBL1",4) || p->version!=3 || p->exe[1023] || p->cwd[1023] || p->state[1023] || p->profile[64] || p->args[0]) { free(p); return 65; }
+    if(!valid || memcmp(p->magic,"NBL1",4) || (p->version<3 || p->version>5) || p->exe[1023] || p->cwd[1023] || p->state[1023] || p->profile[64] || p->args[0]) { free(p); return 65; }
     unsigned char hash[32];
     if(!combine(L"ntbox.toml",filename) || !config_hash(filename,hash) || memcmp(hash,p->config_hash,32)) { free(p); return 66; }
     if(!combine(p->exe,exe) || !GetModuleFileNameW(NULL,current,32768) || _wcsicmp(exe,current) ||
@@ -210,6 +226,30 @@ static unsigned initialize(void) {
     trace_status("initializing",0);
     status=((initializer)init)(NULL); stage=4; return status;
 }
+#if defined(NTBOX_PROXY_CHROME_PROFILE) || defined(NTBOX_PROXY_LOCAL_APPDATA)
+/* Some browsers choose an instance before their first VERSION export call. */
+static BOOL set_early_local_appdata(unsigned version) {
+    static wchar_t file_path[32768],state[32768],local[32768];
+    static wchar_t current[32768],expected[32768];
+    static launch_plan plan;
+    if(!locate() || !combine(L".ntbox/launch.bin",file_path))return FALSE;
+    HANDLE file=CreateFileW(file_path,GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,
+                            FILE_ATTRIBUTE_NORMAL,NULL);
+    if(file==INVALID_HANDLE_VALUE)return FALSE;
+    DWORD size=0;
+    BOOL ok=ReadFile(file,&plan,sizeof(plan),&size,NULL) && size==sizeof(plan);
+    CloseHandle(file);
+    if(!ok || memcmp(plan.magic,"NBL1",4) || plan.version!=version || plan.exe[1023] ||
+       !combine(plan.exe,expected))return FALSE;
+    DWORD chars=GetModuleFileNameW(NULL,current,_countof(current));
+    if(!chars || chars>=_countof(current))return FALSE;
+    if(_wcsicmp(expected,current))return TRUE;
+    if(plan.state[1023] || !combine(plan.state,state) ||
+       wcslen(state)+_countof(L"\\AppDataLocal")>_countof(local))return FALSE;
+    swprintf(local,_countof(local),L"%ls\\AppDataLocal",state);
+    return SetEnvironmentVariableW(L"LOCALAPPDATA",local);
+}
+#endif
 #ifdef NTBOX_PROXY_EXPORT_START
 static volatile LONG export_state,export_owner;
 /* Root is selected by the profile's executable, not a program name/argument.
@@ -232,8 +272,22 @@ void nb_proxy_export_start(void) {
     launch_plan *plan=calloc(1,sizeof(*plan));FILE *file=_wfopen(path,L"rb");
     if(!plan || !file)ExitProcess(65);
     int ok=fread(plan,1,sizeof(*plan),file)==sizeof(*plan) && fgetc(file)==EOF;fclose(file);
-    if(!ok || memcmp(plan->magic,"NBL1",4) || plan->version!=3 || plan->exe[1023] ||
+    if(!ok || memcmp(plan->magic,"NBL1",4) || (plan->version<3 || plan->version>5) || plan->exe[1023] ||
        !combine(plan->exe,expected) || !GetModuleFileNameW(NULL,current,32768))ExitProcess(65);
+    unsigned version=plan->version;
+    unsigned char expected_hash[32];
+    memcpy(expected_hash,plan->config_hash,sizeof(expected_hash));
+#if defined(NTBOX_PROXY_NAMED_EXPORT) || defined(NTBOX_PROXY_CHROME_PROFILE)
+    static wchar_t state_path[32768],profile_path[32768],cache_path[32768];
+#endif
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+    if(version==5 && (plan->state[1023] || !combine(plan->state,state_path) ||
+       !chrome_profile_paths(state_path,cache_path,profile_path)))ExitProcess(ERROR_INVALID_DATA);
+#endif
+#ifdef NTBOX_PROXY_NAMED_EXPORT
+    if(version==4 && (plan->state[1023] || !combine(plan->state,state_path) ||
+       !ff_profile_paths(state_path,profile_path,cache_path)))ExitProcess(ERROR_INVALID_DATA);
+#endif
     free(plan);
     if(_wcsicmp(expected,current)){InterlockedExchange(&export_state,2);return;}
     DWORD n=GetEnvironmentVariableW(L"NTBOX_SESSION",hex,65);
@@ -242,7 +296,45 @@ void nb_proxy_export_start(void) {
         if(n!=64 || !r || r>=32768 || _wcsicmp(inherited,root))ExitProcess(ERROR_BAD_ENVIRONMENT);
         InterlockedExchange(&export_state,2);return;
     }
+#if defined(NTBOX_PROXY_NAMED_EXPORT) || defined(NTBOX_PROXY_CHROME_PROFILE)
+    HANDLE guard=NULL;
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+    if(version!=5)ExitProcess(ERROR_INVALID_DATA);
+#else
+    if(version==5)ExitProcess(ERROR_INVALID_DATA);
+#endif
+    if(version!=3) {
+        unsigned char digest[32];
+        if(!combine(L"ntbox.toml",path) || !config_hash(path,digest) || memcmp(digest,expected_hash,32))ExitProcess(ERROR_INVALID_DATA);
+        /* initialize() also verifies the launch plan hash. Check it before forwarding. */
+        const size_t state_len=wcslen(state_path);
+        if(state_len+20>=_countof(state_path) || !directories(cache_path))ExitProcess(ERROR_INVALID_DATA);
+#ifdef NTBOX_PROXY_NAMED_EXPORT
+        if(!directories(profile_path) || !ff_set_profile(profile_path,cache_path))ExitProcess(ERROR_INVALID_DATA);
+#endif
+        wcscat(state_path,L"\\registry-test.bin");
+        int argc=0;
+        wchar_t **argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+        if(!argv || argc<1)ExitProcess(ERROR_INVALID_PARAMETER);
+        BOOL handled;
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+        unsigned outcome=chrome_enter(state_path,current,profile_path,argc-1,argv+1,&guard,&handled);
+#else
+        unsigned outcome=ff_enter(state_path,current,argc-1,argv+1,&guard,&handled);
+#endif
+        LocalFree(argv);
+        if(outcome || handled) {stage=2;record(outcome);ExitProcess(outcome);}
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+        if(!SetEnvironmentVariableW(L"NTBOX_TASKBAR",L"2"))ExitProcess(GetLastError());
+#endif
+    }
+#else
+    if(version!=3)ExitProcess(ERROR_INVALID_DATA);
+#endif
     unsigned status=initialize();trace_status("finished",status);record(status);
+#if defined(NTBOX_PROXY_NAMED_EXPORT) || defined(NTBOX_PROXY_CHROME_PROFILE)
+    if(guard) {ReleaseMutex(guard);CloseHandle(guard);}
+#endif
     if(status)ExitProcess(status);
     InterlockedExchange(&export_state,2);
 }
@@ -253,6 +345,9 @@ BOOL WINAPI DllMain(HINSTANCE module,DWORD reason,LPVOID reserved) {
 #endif
     if(reason==DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(module);
+#ifdef NTBOX_PROXY_CHROME_PROFILE
+        if(!set_early_local_appdata(5))return FALSE;
+#endif
 #ifdef NTBOX_PROXY_NAMED_EXPORT
         extern BOOL nb_trigger_install(void);
         if(!nb_trigger_install())return FALSE;
@@ -261,6 +356,56 @@ BOOL WINAPI DllMain(HINSTANCE module,DWORD reason,LPVOID reserved) {
     return TRUE;
 }
 #else
+#ifdef NTBOX_PROXY_ACTIVATE_EXISTING
+/* Handle a repeat before starting a broker. Child-process switches keep
+ * their ordinary bootstrap path. */
+static DWORD enter_proxy_instance_for_args(int count, wchar_t **args, HANDLE *guard, BOOL *handled) {
+#ifdef NTBOX_PROXY_CHROMIUM_PROFILE_DIR
+    if(count && !chrome_url(count,args))return ERROR_SUCCESS;
+    static wchar_t profile[32768];
+#else
+    (void)args;
+    if(count)return ERROR_SUCCESS;
+#endif
+    static wchar_t path[32768],state[32768],current[32768],exe[32768];
+    static launch_plan plan;
+    if(!locate() || !combine(L".ntbox/launch.bin",path))return ERROR_INVALID_DATA;
+    FILE *file=_wfopen(path,L"rb");
+    if(!file)return ERROR_FILE_NOT_FOUND;
+    BOOL ok=fread(&plan,1,sizeof(plan),file)==sizeof(plan) && fgetc(file)==EOF;
+    fclose(file);
+    if(!ok || memcmp(plan.magic,"NBL1",4) || plan.version!=3 ||
+       plan.exe[1023] || plan.state[1023] || !combine(plan.exe,exe))
+        return ERROR_INVALID_DATA;
+    DWORD length=GetModuleFileNameW(NULL,current,_countof(current));
+    if(!length || length>=_countof(current))return ERROR_INVALID_DATA;
+    if(_wcsicmp(current,exe))return ERROR_SUCCESS;
+    unsigned char hash[32];
+    if(!combine(L"ntbox.toml",path) || !config_hash(path,hash) ||
+       memcmp(hash,plan.config_hash,sizeof(hash)) || !combine(plan.state,state) ||
+       wcslen(state)+_countof(L"\\registry-test.bin")>_countof(state))
+        return ERROR_INVALID_DATA;
+    wcscat(state,L"\\registry-test.bin");
+#ifdef NTBOX_PROXY_CHROMIUM_PROFILE_DIR
+    wchar_t relative[2048];
+    int chars=swprintf(relative,_countof(relative),L"%ls/AppDataLocal/%ls",
+                       plan.state,NTBOX_PROXY_CHROMIUM_PROFILE_DIR);
+    if(chars<0 || (size_t)chars>=_countof(relative) || !combine(relative,profile))
+        return ERROR_INVALID_DATA;
+    return chrome_enter(state,exe,profile,count,args,guard,handled);
+#else
+    return instance_enter(state,exe,0,NULL,NULL,NULL,NULL,guard,handled);
+#endif
+}
+static DWORD enter_proxy_instance(HANDLE *guard, BOOL *handled) {
+    int argc=0;
+    wchar_t **argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+    if(!argv)return ERROR_INVALID_PARAMETER;
+    DWORD status=enter_proxy_instance_for_args(argc-1,argv+1,guard,handled);
+    LocalFree(argv);
+    return status;
+}
+#endif
 __attribute__((used,noinline)) static void proxy_start(void) {
     DWORD protection,ignored;
     if(!VirtualProtect(original_entry,ENTRY_BYTES,PAGE_EXECUTE_READWRITE,&protection)) ExitProcess(75);
@@ -270,7 +415,16 @@ __attribute__((used,noinline)) static void proxy_start(void) {
     wchar_t active[64];
     /* A child already initialized by the ordinary inherited runtime needs no new broker. */
     if(GetModuleHandleW(L"ntbox_runtime.dll") && GetEnvironmentVariableW(L"NTBOX_RUNTIME_ACTIVE",active,64)) return;
+#ifdef NTBOX_PROXY_ACTIVATE_EXISTING
+    HANDLE guard=NULL;
+    BOOL handled=FALSE;
+    DWORD outcome=enter_proxy_instance(&guard,&handled);
+    if(outcome || handled) {stage=2;record(outcome);ExitProcess(outcome);}
+#endif
     unsigned status=initialize(); trace_status("finished",status);record(status);
+#ifdef NTBOX_PROXY_ACTIVATE_EXISTING
+    if(guard) {ReleaseMutex(guard);CloseHandle(guard);}
+#endif
     if(status) ExitProcess(status);
 }
 __attribute__((naked)) static void entry_thunk(void) {
@@ -298,6 +452,9 @@ BOOL WINAPI DllMain(HINSTANCE module,DWORD reason,LPVOID reserved) {
     if(!dependency_anchor) return FALSE;
 #endif
     DisableThreadLibraryCalls(module);
+#ifdef NTBOX_PROXY_LOCAL_APPDATA
+    if(!set_early_local_appdata(3))return FALSE;
+#endif
     BYTE *image=(BYTE*)GetModuleHandleW(NULL);
     IMAGE_DOS_HEADER *dos=(IMAGE_DOS_HEADER*)image;
     if(!image || dos->e_magic!=IMAGE_DOS_SIGNATURE || dos->e_lfanew<64 || dos->e_lfanew>1048576) return FALSE;

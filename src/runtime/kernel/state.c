@@ -6,6 +6,10 @@
 #include "state.h"
 #define LIMIT (128u*1024u*1024u)
 typedef struct { unsigned char *data; size_t size, capacity; } buffer;
+static void wipe_free(void *data, size_t size) {
+    if (data) SecureZeroMemory(data, size);
+    free(data);
+}
 static unsigned append(buffer *b,const void *p,size_t n) {
     if(n>LIMIT-b->size) return ERROR_FILE_TOO_LARGE;
     if(b->size+n>b->capacity) {
@@ -48,20 +52,20 @@ static uint32_t crc(const unsigned char *p,size_t n) {
 }
 unsigned nb_save_file(nb_registry *db,const wchar_t *path,const unsigned char profile[32]) {
     buffer b={0}; unsigned st=nb_visit_ex(db,collect,&b);
-    if(st) { free(b.data); return st; }
+    if(st) { wipe_free(b.data,b.size); return st; }
     unsigned char header[48]={ 'N','B','S','1' };
     uint32_t size=(uint32_t)b.size, sum=crc(b.data,b.size);
     memcpy(header+4,profile,32); memcpy(header+36,&size,4); memcpy(header+40,&sum,4);
     wchar_t temp[32768];
-    if(wcslen(path)>32000) { free(b.data); return NB_INVALID; }
+    if(wcslen(path)>32000) { wipe_free(b.data,b.size); return NB_INVALID; }
     swprintf(temp,32768,L"%ls.%lu.%lu.tmp",path,GetCurrentProcessId(),GetTickCount());
     HANDLE f=CreateFileW(temp,GENERIC_WRITE,0,NULL,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,NULL);
-    if(f==INVALID_HANDLE_VALUE) { free(b.data); return GetLastError(); }
+    if(f==INVALID_HANDLE_VALUE) { unsigned error=GetLastError(); wipe_free(b.data,b.size); return error; }
     DWORD written=0;
     if(!WriteFile(f,header,48,&written,NULL) || written!=48) st=ERROR_WRITE_FAULT;
     if(!st && (!WriteFile(f,b.data,size,&written,NULL) || written!=size)) st=ERROR_WRITE_FAULT;
     if(!st && !FlushFileBuffers(f)) st=GetLastError();
-    CloseHandle(f); free(b.data);
+    CloseHandle(f); wipe_free(b.data,b.size);
     if(!st && !MoveFileExW(temp,path,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) st=GetLastError();
     if(st) DeleteFileW(temp);
     return st;
@@ -86,7 +90,7 @@ unsigned nb_load_file(const wchar_t *path,const unsigned char profile[32],nb_reg
     uint32_t size=0,sum=0;
     if(ok) { memcpy(&size,bytes+36,4); memcpy(&sum,bytes+40,4); }
     if(!ok || memcmp(bytes,"NBS1",4) || memcmp(bytes+4,profile,32) || size!=(uint32_t)len.QuadPart-48 || crc(bytes+48,size)!=sum) {
-        free(bytes); return ERROR_INVALID_DATA;
+        wipe_free(bytes,(size_t)len.QuadPart); return ERROR_INVALID_DATA;
     }
     nb_registry *db=nb_new(); unsigned st=db?0:NB_NOMEM;
     size_t pos=48, end=(size_t)len.QuadPart;
@@ -113,7 +117,7 @@ unsigned nb_load_file(const wchar_t *path,const unsigned char profile[32],nb_reg
         }
         pos+=h[3]*2+h[5];
     }
-    free(bytes);
+    wipe_free(bytes,(size_t)len.QuadPart);
     if(st) { nb_free(db); return st; }
     nb_seal(db); *out=db; return 0;
 }

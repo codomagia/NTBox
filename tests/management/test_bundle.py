@@ -27,6 +27,28 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(result['paths']['executable'], moved/'editor.exe')
         self.assertFalse(result['runtime_ready'])
 
+    def test_state_access_targets_stay_inside_state(self):
+        from ntbox.state_access import access_paths
+        original = self.config.read_text(encoding='utf-8')
+        for targets in (['../outside'], ['C:/outside'], [''], ['bad./path'],
+                        ['roaming/folder', 'Roaming/Folder'], ['roaming\\folder']):
+            self.config.write_text(original + '\n[state_access]\nfull_control = ' + json.dumps(targets), encoding='utf-8')
+            with self.subTest(targets=targets), self.assertRaises(ValueError):
+                load(self.config)
+        self.config.write_text(original + '\n[state_access]\nfull_control = ["roaming/folder"]\n', encoding='utf-8')
+        bundle = load(self.config)
+        self.assertEqual(access_paths(bundle['config'], self.root, bundle['paths']['state']),
+                         ['.ntbox/state/roaming/folder'])
+
+    def test_credential_target_validation(self):
+        original = self.config.read_text(encoding='utf-8')
+        self.config.write_text(original + '\n[credentials]\ntargets = ["fixture:example"]\n', encoding='utf-8')
+        self.assertEqual(load(self.config)['config']['credentials']['targets'], ['fixture:example'])
+        for targets in (['Fixture', 'fixture'], ['x' * 128], [''], ['bad\0name']):
+            self.config.write_text(original + '\n[credentials]\ntargets = ' + json.dumps(targets) + '\n', encoding='utf-8')
+            with self.subTest(targets=targets), self.assertRaises(ValueError):
+                load(self.config)
+
     def test_capture_cli_and_missing_virtual_inputs(self):
         root=self.root.parent/'capture'; root.mkdir(); (root/'editor.exe').write_bytes(b'fixture')
         result=subprocess.run([sys.executable,str(ROOT/'src/management/tools/bundle.py'),'init',str(root),

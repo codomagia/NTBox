@@ -33,9 +33,10 @@ unsigned nb_registry_early_initialize(void) {
     unsigned nf;nb_binding *native_files=nb_native_file_bindings(&nf);
     unsigned proc_count;nb_binding *process=nb_process_bindings(&proc_count);
     unsigned shell_count;nb_binding *shell=nb_shell_bindings(&shell_count);
-    if(wc+ac+pc+fc+fa+nf+proc_count+shell_count>128) { MH_Uninitialize(); return ERROR_INVALID_DATA; }
-    nb_binding *tables[]={wide,ansi,providers,files,ansi_files,native_files,process,shell};unsigned sizes[]={wc,ac,pc,fc,fa,nf,proc_count,shell_count};
-    for(unsigned group=0;group<8;group++) for(unsigned i=0;i<sizes[group];i++) {
+    unsigned cc;nb_binding *credentials=nb_credential_bindings(&cc);
+    if(wc+ac+pc+fc+fa+nf+proc_count+shell_count+cc>128) { MH_Uninitialize(); return ERROR_INVALID_DATA; }
+    nb_binding *tables[]={wide,ansi,providers,files,ansi_files,native_files,process,shell,credentials};unsigned sizes[]={wc,ac,pc,fc,fa,nf,proc_count,shell_count,cc};
+    for(unsigned group=0;group<9;group++) for(unsigned i=0;i<sizes[group];i++) {
         nb_binding *binding=&tables[group][i]; LPVOID trampoline=NULL;
         if(!binding->original || MH_CreateHook((LPVOID)binding->original,binding->hook,&trampoline)!=MH_OK) {
             MH_Uninitialize(); original_count=0; return ERROR_INVALID_FUNCTION;

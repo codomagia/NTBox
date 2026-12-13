@@ -36,9 +36,15 @@ def build(kit=False):
                     source=ROOT/('artifacts/runtime/proxy-'+arch)/mode/name
                     if source.is_file():
                         adapter_target=folder/('proxy-'+arch)/mode/name;adapter_target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,adapter_target)
-        source=ROOT/'artifacts/runtime/proxy-x86/entry/VERSION.dll'
+        source=ROOT/'artifacts/runtime/proxy-x64/chrome-profile/VERSION.dll'
         if source.is_file():
-            adapter_target=folder/'proxy-x86/entry/VERSION.dll';adapter_target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,adapter_target)
+            adapter_target=folder/'proxy-x64/chrome-profile/VERSION.dll'
+            adapter_target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(source,adapter_target)
+        for arch in ('x86','x64'):
+            source=ROOT/('artifacts/runtime/proxy-'+arch)/'entry/VERSION.dll'
+            if source.is_file():
+                adapter_target=folder/('proxy-'+arch)/'entry/VERSION.dll';adapter_target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,adapter_target)
         (folder/'licenses').mkdir(exist_ok=True)
         shutil.copy2(ROOT/'src/runtime/third_party/minhook/LICENSE.txt',folder/'licenses/MinHook.txt')
     (folder/'build-info.json').write_text(json.dumps(dict(target_framework='net472',protocol_version=1,

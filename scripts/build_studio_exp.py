@@ -19,7 +19,7 @@ def build():
                                        'src/studio/inspector/Explorer.cs')]
     out = ROOT / 'artifacts/studio/inspector'
     out.mkdir(parents=True, exist_ok=True)
-    target = out / 'NTBox Studio exp 1.0.0.exe'
+    target = out / 'NTBox Inspector.exe'
     subprocess.run([str(compiler), '/noconfig', '/nologo', '/target:winexe', '/platform:anycpu',
                     '/optimize+', '/warnaserror+', '/nostdlib+', '/utf8output', '/out:' + str(target),
                     '/win32manifest:' + str(ROOT / 'src/management/csharp/app.manifest'),

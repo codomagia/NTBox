@@ -50,7 +50,16 @@ int wmain(int argc,wchar_t **argv) {
     CHECK(RegSetValueExA(read_only,"counter",0,REG_DWORD,(BYTE*)&run,4)==ERROR_ACCESS_DENIED); CHECK(!RegCloseKey(read_only));
     REGSAM view=sizeof(void*)==8?KEY_WOW64_32KEY:KEY_WOW64_64KEY;
     CHECK(!RegCreateKeyExA(HKEY_CURRENT_USER,key,0,NULL,0,KEY_ALL_ACCESS|view,NULL,&other,NULL));
-    size=4; CHECK(RegQueryValueExA(other,"counter",NULL,&type,data,&size)==ERROR_FILE_NOT_FOUND); CHECK(!RegCloseKey(other));
+    size=4; CHECK(RegQueryValueExA(other,"counter",NULL,&type,data,&size)==ERROR_FILE_NOT_FOUND);
+    CHECK(!RegCreateKeyExW(other,L"ViewChild",0,NULL,0,KEY_ALL_ACCESS,NULL,&child,NULL)); CHECK(!RegCloseKey(child));
+    CHECK(!RegCreateKeyExW(h,L"ViewChild",0,NULL,0,KEY_ALL_ACCESS,NULL,&child,NULL)); CHECK(!RegCloseKey(child));
+    CHECK(RegDeleteKeyExW(h,L"ViewChild",view,1)==ERROR_INVALID_PARAMETER);
+    CHECK(RegDeleteKeyExW(h,L"ViewChild",KEY_WOW64_32KEY|KEY_WOW64_64KEY,0)==ERROR_INVALID_PARAMETER);
+    CHECK(!RegDeleteKeyExW(h,L"ViewChild",view,0));
+    CHECK(RegOpenKeyExA(other,"ViewChild",0,KEY_READ,&child)==ERROR_FILE_NOT_FOUND); CHECK(!RegCloseKey(other));
+    CHECK(!RegOpenKeyExA(h,"ViewChild",0,KEY_READ,&child)); CHECK(!RegCloseKey(child));
+    CHECK(!RegDeleteKeyExA(h,"ViewChild",0,0));
+    CHECK(RegOpenKeyExA(h,"ViewChild",0,KEY_READ,&child)==ERROR_FILE_NOT_FOUND);
     LSTATUS (WINAPI *query)(HKEY,LPCSTR,LPDWORD,LPDWORD,LPBYTE,LPDWORD)=(void*)GetProcAddress(GetModuleHandleW(L"advapi32.dll"),"RegQueryValueExA");
     CHECK(query && (void*)query==(void*)RegQueryValueExA); size=4;
     CHECK(!query(h,"counter",NULL,&type,(BYTE*)&got,&size) && got==run); CHECK(!RegCloseKey(h));

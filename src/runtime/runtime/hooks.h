@@ -7,6 +7,9 @@ typedef struct { const char *name; const wchar_t *provider; void *hook; FARPROC 
 nb_binding *nb_registry_bindings(unsigned *count);
 FARPROC nb_registry_original(const char *name,FARPROC fallback);
 unsigned nb_registry_early_initialize(void);
+unsigned nb_credentials_initialize(void);
+unsigned nb_state_access_initialize(void);
+nb_binding *nb_credential_bindings(unsigned *count);
 unsigned nb_registry_providers_initialize(void);
 nb_binding *nb_registry_provider_bindings(unsigned *count);
 FARPROC nb_registry_provider_original(const char *name,FARPROC fallback);

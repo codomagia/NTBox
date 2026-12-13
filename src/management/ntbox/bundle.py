@@ -27,7 +27,19 @@ def load(config, check_files=True):
     config = Path(config).resolve()
     root = config.parent
     data = tomllib.loads(config.read_text(encoding='utf-8'))
-    fields(data, ('version', 'application', 'storage', 'registry'), ('redirects', 'diagnostics', 'com', 'processes'))
+    fields(data, ('version', 'application', 'storage', 'registry'), ('redirects', 'diagnostics', 'com', 'processes', 'credentials', 'state_access'))
+    credentials = data.get('credentials', {})
+    fields(credentials, (), ('targets',))
+    targets = credentials.get('targets', [])
+    if not isinstance(targets, list) or len(targets) > 32:
+        raise ValueError('credentials.targets must contain at most 32 names')
+    seen_targets = set()
+    for target in targets:
+        if not isinstance(target, str) or not target or '\0' in target or len(target.encode('utf-16-le')) >= 256:
+            raise ValueError('Credential target must fit in 127 UTF-16 characters')
+        if target.casefold() in seen_targets:
+            raise ValueError('Duplicate credential target')
+        seen_targets.add(target.casefold())
     com=data.get('com',{})
     fields(com,(),('classes','registry_discovery','managed_registry_discovery'))
     if type(com.get('registry_discovery',False)) is not bool:
@@ -83,7 +95,9 @@ def load(config, check_files=True):
     if type(data['version']) is not int or data['version'] != 1:
         raise ValueError('Unsupported bundle version')
     app, storage, registry = data['application'], data['storage'], data['registry']
-    fields(app, ('id', 'executable', 'working_directory', 'arguments', 'mode', 'children'), ('bootstrap','bootstrap_dll','bootstrap_module','bootstrap_export'))
+    if targets and app.get('mode') == 'capture':
+        raise ValueError('Credential storage requires portable mode')
+    fields(app, ('id', 'executable', 'working_directory', 'arguments', 'mode', 'children'), ('bootstrap','bootstrap_dll','bootstrap_module','bootstrap_export','instance_policy'))
     if not isinstance(app['id'], str) or not app['id'].strip():
         raise ValueError('Application id required')
     if app['mode'] not in ('portable', 'capture') or app['children'] not in ('inherit', 'none'):
@@ -91,6 +105,22 @@ def load(config, check_files=True):
     bootstrap=app.get('bootstrap','launcher')
     if bootstrap not in ('launcher','export-proxy','named-export'):
         raise ValueError('Unsupported bootstrap mode')
+    policy = app.get('instance_policy', 'native')
+    if policy not in ('native', 'firefox-profile', 'chrome-profile', 'brave-profile'):
+        raise ValueError('Unsupported instance policy')
+    if policy == 'firefox-profile' and (app['mode'] != 'portable' or
+            bootstrap not in ('launcher', 'named-export') or app['arguments'] or
+            not isinstance(app['executable'], str) or ntpath.basename(app['executable']).lower() != 'firefox.exe'):
+        raise ValueError('firefox-profile requires portable Firefox, launcher or named-export, and empty arguments')
+    if policy == 'chrome-profile' and (app['mode'] != 'portable' or
+            bootstrap not in ('launcher', 'export-proxy') or app['arguments'] or
+            not isinstance(app['executable'], str) or ntpath.basename(app['executable']).lower() != 'chrome.exe' or
+            (bootstrap == 'export-proxy' and ntpath.basename(app.get('bootstrap_dll', '')).lower() != 'version.dll')):
+        raise ValueError('chrome-profile requires portable Chrome, launcher or VERSION.dll, and empty arguments')
+    if policy == 'brave-profile' and (app['mode'] != 'portable' or
+            bootstrap != 'launcher' or app['arguments'] or
+            not isinstance(app['executable'], str) or ntpath.basename(app['executable']).lower() != 'brave.exe'):
+        raise ValueError('brave-profile requires portable Brave, launcher, and empty arguments')
     if bootstrap in ('export-proxy','named-export'):
         if app['mode']!='portable' or app['arguments']:
             raise ValueError('Export proxy requires portable mode and arguments supplied to the original EXE')
@@ -141,6 +171,8 @@ def load(config, check_files=True):
                 continue
             if a.is_relative_to(b) or b.is_relative_to(a):
                 raise ValueError('Mutable storage overlaps application resources')
+    from ntbox.state_access import access_paths
+    access_paths(data, root, paths['state'])
     redirects = data.get('redirects', [])
     if not isinstance(redirects, list):
         raise ValueError('redirects must be an array')

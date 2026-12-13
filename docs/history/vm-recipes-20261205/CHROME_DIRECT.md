@@ -15,7 +15,7 @@
 Установи браузер штатно в `C:\Program Files\Google\Chrome\Application` или используй
 уже полученный неизменённый каталог `Application` версии `158.0.8127.108`.
 
-Собери NTBox по [руководству](../management/PREPARATION.md), затем собери x64-переходник
+Собери NTBox по [руководству](../../management/PREPARATION.md), затем собери x64-переходник
 `VERSION.dll` из корня исходников NTBox:
 
 ```powershell

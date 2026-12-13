@@ -81,13 +81,13 @@ def build(version,python_home,destination=None,*,allow_dirty=False,preview=False
     try:
         copy(ROOT/'artifacts/studio/previous-ui/NTBox Studio UI.exe','NTBox Studio UI.exe')
         copy(ROOT/'artifacts/cli/NTBox Studio CLI.exe','NTBox Studio CLI.exe')
-        copy(ROOT/'artifacts/studio/wizard/NTBox Studio exp 2.0.0.exe','NTBox Studio exp 2.0.0.exe')
+        copy(ROOT/'artifacts/studio/wizard/NTBox Studio.exe','NTBox Studio.exe')
         copy(ROOT/'artifacts/cli/NTBox Projects CLI.exe','NTBox Projects CLI.exe')
         copy(ROOT/'docs/management/WORKING_PROFILE.md','Working profile.md')
         copy(ROOT/'docs/management/PREPARATION.md','Preparation.md')
         copy(ROOT/'docs/management/DEPENDENCIES.md','DEPENDENCIES.md')
         copy(ROOT/'docs/management/COMPOSITION.md','COMPOSITION.md')
-        copy(ROOT/'artifacts/studio/inspector/NTBox Studio exp 1.0.0.exe','Inspector/NTBox Studio exp 1.0.0.exe')
+        copy(ROOT/'artifacts/studio/inspector/NTBox Inspector.exe','Inspector/NTBox Inspector.exe')
         for arch in ('x86','x64'):
             for name in ('Start.exe','ntbox_runtime.dll','ntbox_broker.exe'):
                 copy(ROOT/'artifacts/runtime/native-zig'/arch/name,'runtime/'+arch+'/'+name)
@@ -95,8 +95,11 @@ def build(version,python_home,destination=None,*,allow_dirty=False,preview=False
                 for name in (('DWRITE.dll',) if mode else ('DWRITE.dll','MSIMG32.dll','VERSION.dll')):
                     source=ROOT/('artifacts/runtime/proxy-'+arch)/mode/name
                     if source.is_file():copy(source,'proxy-'+arch+'/'+(mode+'/' if mode else '')+name)
-        source=ROOT/'artifacts/runtime/proxy-x86/entry/VERSION.dll'
-        if source.is_file():copy(source,'proxy-x86/entry/VERSION.dll')
+        source=ROOT/'artifacts/runtime/proxy-x64/chrome-profile/VERSION.dll'
+        if source.is_file():copy(source,'proxy-x64/chrome-profile/VERSION.dll')
+        for arch in ('x86','x64'):
+            source=ROOT/('artifacts/runtime/proxy-'+arch)/'entry/VERSION.dll'
+            if source.is_file():copy(source,'proxy-'+arch+'/entry/VERSION.dll')
         copy(ROOT/'artifacts/runtime/managed/ntbox_managed.dll','managed/ntbox_managed.dll')
         copy(ROOT/'artifacts/management/metadata/ntbox_metadata.exe','managed/ntbox_metadata.exe')
         copy(ROOT/'src/runtime/third_party/minhook/LICENSE.txt','licenses/MinHook.txt')
@@ -121,7 +124,7 @@ def build(version,python_home,destination=None,*,allow_dirty=False,preview=False
             if source.is_file():copy(source,'templates/minimal/'+source.relative_to(ROOT/'examples/minimal').as_posix())
         (stage/'README.txt').write_text('''NTBox Studio VERSION
 
-Мастер создания портативки: NTBox Studio exp 2.0.0.exe.
+Мастер создания портативки: NTBox Studio.exe.
 Проекты, подготовка и рабочий профиль для ИИ: NTBox Projects CLI.exe.
 Прежние операции подготовки: NTBox Studio CLI.exe.
 Прежний интерфейс подготовки сохранён как NTBox Studio UI.exe.
@@ -146,7 +149,7 @@ runtime x86/x64, CLR bootstrap, metadata reader и лицензии включе
 '''.replace('VERSION',version),encoding='utf-8-sig')
         manifest=dict(format='ntbox-studio-release',format_version=1,version=version,
             channel='experimental',stable_public_release=False,
-            entry_points=dict(studio='NTBox Studio exp 2.0.0.exe',projects_cli='NTBox Projects CLI.exe',
+            entry_points=dict(studio='NTBox Studio.exe',projects_cli='NTBox Projects CLI.exe',
                               operations_cli='NTBox Studio CLI.exe',previous_studio='NTBox Studio UI.exe'),
             source_commit=commit,source_dirty=dirty,created_utc=datetime.now(timezone.utc).isoformat(),
             python=dict(version='.'.join(map(str,info['version'])),architecture='x64',source='explicit existing CPython home',

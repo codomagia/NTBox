@@ -181,7 +181,7 @@ namespace NTBox.Inspection {
                     long length=file.Length;
                     byte[] start=new byte[(int)Math.Min(length,16)];ReadExact(file,start);
                     string magic=Encoding.ASCII.GetString(start,0,Math.Min(4,start.Length));file.Position=0;
-                    if(Path.GetExtension(path).Equals(".bin",StringComparison.OrdinalIgnoreCase) && new[]{"NBL1","NBP1","NBF1","NBO1","NBD1","NBT1","NBR1","NBC1","NBC2","NBE1","NBS1"}.Contains(magic)) {
+                    if(Path.GetExtension(path).Equals(".bin",StringComparison.OrdinalIgnoreCase) && new[]{"NBL1","NBP1","NBF1","NBO1","NBD1","NBT1","NBR1","NBC1","NBC2","NBK1","NBA1","NBE1","NBS1"}.Contains(magic)) {
                         result.Format="Бинарный "+magic+" → расшифровка для просмотра";
                         if(length>BinaryLimit)throw new IOException("Файл больше предела формата (128 МБ данных): расшифровка ограничена. Размер учтён в списке файлов.");
                         byte[] raw=new byte[(int)length];ReadExact(file,raw);result.Text=Decode(raw,result);
@@ -249,7 +249,11 @@ namespace NTBox.Inspection {
                     if(mode==0)info.Keys++;else info.Values++;
                     if(s.Length<PreviewLimit) {
                         if(mode==0)s.AppendLine("\n["+key+"]  view="+view);
-                        else if(mode==1)s.AppendLine(key+" | "+name+" | type="+type+" ("+TypeName(type)+") | "+n+" Б | "+Value(type,Sample(raw,at,n))+(n>4096?" [предпросмотр значения сокращён]":""));
+                        else if(mode==1) {
+                            bool secret=key.Equals(@"HKEY_CURRENT_USER\Software\NTBox\PortableCredentials",StringComparison.OrdinalIgnoreCase);
+                            s.AppendLine(key+" | "+name+" | type="+type+" ("+TypeName(type)+") | "+n+" Б | "+
+                                (secret?"[данные входа скрыты]":Value(type,Sample(raw,at,n))+(n>4096?" [предпросмотр значения сокращён]":"")));
+                        }
                         else {
                             s.AppendLine(key+" | "+name+" | type="+type+" ("+TypeName(type)+") | динамический путь");
                             s.AppendLine("  относительная часть: "+Wide(raw,at+12,(int)a*2));
@@ -264,7 +268,7 @@ namespace NTBox.Inspection {
             }
             uint count=U32(raw,4);
             if(magic=="NBL1") {
-                Exact(raw,22698);if(count!=2 && count!=3)throw new IOException("Неизвестная версия launch.bin.");
+                Exact(raw,22698);if(count<2 || count>5)throw new IOException("Неизвестная версия launch.bin.");
                 s.AppendLine("Версия: "+count);string[] names={"EXE","Рабочая папка","Состояние"};
                 for(int i=0;i<3;i++)s.AppendLine(names[i]+": "+Wide(raw,40+i*2048,2048));
                 s.AppendLine("Аргументы: "+Wide(raw,6184,16384));s.AppendLine("Profile ID: "+Wide(raw,22568,130));
@@ -274,6 +278,16 @@ namespace NTBox.Inspection {
             } else if(magic=="NBT1" || magic=="NBR1") {
                 Exact(raw,2064);uint mode=U32(raw,4);if(mode>2)throw new IOException("Неизвестный режим журнала.");
                 s.AppendLine("Режим: "+new[]{"off","failures","all"}[mode]+"\nЛимит: "+Size(U32(raw,8))+"\nПапка: "+Wide(raw,16,2048));
+            } else if(magic=="NBK1") {
+                if(count>32)throw new IOException("Слишком много записей учётных данных.");
+                Exact(raw,44+(long)count*256);
+                s.AppendLine("Выбранных записей: "+count);
+                for(int i=0;i<count;i++)s.AppendLine(Wide(raw,44+i*256,256));
+            } else if(magic=="NBA1") {
+                if(count==0 || count>32)throw new IOException("Недопустимое число каталогов.");
+                Exact(raw,40+(long)count*2048);
+                s.AppendLine("Полный доступ текущему пользователю");
+                for(int i=0;i<count;i++)s.AppendLine(Wide(raw,40+i*2048,2048));
             } else if(magic=="NBE1") {
                 Exact(raw,2216);s.AppendLine("Модуль: "+Wide(raw,40,2048)+"\nЭкспорт: "+Encoding.ASCII.GetString(raw,2088,128).TrimEnd('\0'));
             } else {

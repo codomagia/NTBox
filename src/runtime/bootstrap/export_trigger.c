@@ -79,7 +79,7 @@ BOOL nb_trigger_install(void) {
   if(GetFileAttributesW(path)!=INVALID_FILE_ATTRIBUTES){found=TRUE;break;}
  }
  if(!found || !read_prefix(path,&launch,sizeof(launch),22698) || memcmp(launch.magic,"NBL1",4) ||
-   launch.version!=3 || launch.exe[1023] || !path_for(launch.exe,expected))return FALSE;
+   (launch.version!=3 && launch.version!=4) || launch.exe[1023] || !path_for(launch.exe,expected))return FALSE;
  if(_wcsicmp(current,expected))return TRUE; /* Helpers have no root startup export. */
  if(!path_for(L".ntbox/bootstrap.bin",path) || !read_prefix(path,&plan,sizeof(plan),sizeof(plan)) ||
    memcmp(plan.magic,"NBE1",4) || plan.version!=1 || memcmp(plan.hash,launch.hash,32) ||

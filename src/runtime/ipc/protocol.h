@@ -5,7 +5,8 @@
 #include <wchar.h>
 #define NB_WIRE_MAGIC 0x3242504eu
 enum { NB_SET=1, NB_QUERY, NB_DELETE_VALUE, NB_CHECKPOINT, NB_STOP,
-       NB_OPEN, NB_CREATE, NB_CLOSE, NB_ENUM_KEY, NB_ENUM_VALUE, NB_DELETE_KEY, NB_INFO };
+       NB_OPEN, NB_CREATE, NB_CLOSE, NB_ENUM_KEY, NB_ENUM_VALUE, NB_DELETE_KEY, NB_INFO,
+       NB_CREDENTIAL_SET, NB_CREDENTIAL_DELETE };
 /* NB_INFO data: five LE uint32s, nb_key_info field order; no pointer-sized fields. */
 #define NB_INFO_BYTES 20u
 typedef struct {

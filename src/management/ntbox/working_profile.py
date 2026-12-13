@@ -19,7 +19,7 @@ from ntbox.project_identity import read as identity, new_record
 from ntbox.registry import decode_reg
 from ntbox.state_rebase import rebase
 
-PLANS = ('launch','processes','base','owned','directories','redirects','trace','registry-trace','com','bootstrap')
+PLANS = ('launch','processes','base','owned','directories','redirects','trace','registry-trace','credentials','state-access','com','bootstrap')
 
 def local(root,name):
     result=_local(root,name)

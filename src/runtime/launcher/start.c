@@ -132,6 +132,8 @@ static int spawn(HANDLE job,const wchar_t *exe,wchar_t *cmd,const wchar_t *cwd,P
     CloseHandle(pi->hThread); pi->hThread=NULL; return 1;
 }
 #include "relaunch.h"
+#include "firefox_instance.h"
+#include "chrome_instance.h"
 static void observer_record(HANDLE report,const char *text,DWORD bytes) {
     static int warned; DWORD written=0;
     if(report==INVALID_HANDLE_VALUE || !WriteFile(report,text,bytes,&written,NULL) || written!=bytes) {
@@ -231,7 +233,7 @@ static int launch(int argc,wchar_t **argv) {
     FILE *f=_wfopen(filename,L"rb"); if(!f) return 65;
     plan *p=calloc(1,sizeof(plan)); if(!p) { fclose(f); return 65; }
     int valid=fread(p,1,sizeof(*p),f)==sizeof(*p) && fgetc(f)==EOF; fclose(f);
-    if(!valid || memcmp(p->magic,"NBL1",4) || (p->version!=2 && p->version!=3) || p->exe[1023] || p->cwd[1023] || p->state[1023] || p->args[8191] || p->profile[64]) { free(p); return 65; }
+    if(!valid || memcmp(p->magic,"NBL1",4) || (p->version<2 || p->version>5) || p->exe[1023] || p->cwd[1023] || p->state[1023] || p->args[8191] || p->profile[64]) { free(p); return 65; }
     if((p->version==2)!=capture) { free(p); return 64; }
     if(!SetEnvironmentVariableW(L"NTBOX_TASKBAR",taskbar?L"1":NULL)) {free(p);return 74;}
     unsigned char hash[32];
@@ -261,6 +263,22 @@ static int launch(int argc,wchar_t **argv) {
        !resolve(root,L".ntbox/runtime/ntbox_broker.exe",broker)) { free(p); return 65; }
     if(!mkdirs(state,wcslen(root)+1)) { free(p); return 67; }
     if(wcslen(state)+32>=32768) { free(p); return 65; }
+    const BOOL browser_policy=p->version==4 || p->version==5;
+    static wchar_t profile[32768],cache[32768];
+    if(p->version==4) {
+        if(!taskbar || p->args[0] || !ff_profile_paths(state,profile,cache) ||
+           !mkdirs(profile,wcslen(root)+1) || !mkdirs(cache,wcslen(root)+1) ||
+           !ff_set_profile(profile,cache)) { free(p); return 65; }
+    }
+    if(p->version==5) {
+        const wchar_t *name=wcsrchr(exe,L'\\')+1;
+        const wchar_t *suffix=NULL;
+        if(!_wcsicmp(name,L"chrome.exe"))suffix=L"\\Google\\Chrome\\User Data";
+        else if(!_wcsicmp(name,L"brave.exe"))suffix=L"\\BraveSoftware\\Brave-Browser\\User Data";
+        if(!taskbar || p->args[0] || !suffix || !chromium_profile_paths(state,suffix,cache,profile) ||
+           !mkdirs(cache,wcslen(root)+1) || !SetEnvironmentVariableW(L"LOCALAPPDATA",cache))
+            { free(p); return 65; }
+    }
     wcscat(state,registry_test?L"\\registry-test.bin":L"\\lifecycle-registry.bin");
     static wchar_t runtime[32768],base_file[32768];
     if(registry_test) {
@@ -283,7 +301,7 @@ static int launch(int argc,wchar_t **argv) {
     }
     SetEnvironmentVariableW(L"NTBOX_RUNTIME_ACTIVE",NULL);
     SetEnvironmentVariableW(L"NTBOX_BUNDLE_ROOT",root);
-    unsigned state_status=wait_state_release(state,exe,runtime,taskbar,p->config_hash,extra);
+    unsigned state_status=browser_policy?0:wait_state_release(state,exe,runtime,taskbar,p->config_hash,extra);
     if(state_status==ERROR_ALREADY_EXISTS) {free(p);return 0;}
     if(state_status) {fprintf(stderr,"NTBox state is unavailable: %u\n",state_status);free(p);return 75;}
     unsigned char session[32]; wchar_t hex[65],pipe[128];
@@ -293,6 +311,14 @@ static int launch(int argc,wchar_t **argv) {
     SetEnvironmentVariableW(L"NTBOX_SESSION",hex); SetEnvironmentVariableW(L"NTBOX_PIPE",pipe);
     HANDLE broker_job=job_new(),app_job=job_new(); PROCESS_INFORMATION bp={0},ap={0}; unsigned code=69;
     relaunch_server server={0};
+    HANDLE instance_guard=NULL;
+    if(browser_policy) {
+        BOOL handled;
+        code=p->version==4?ff_enter(state,exe,argc-first,argv+first,&instance_guard,&handled):
+             chrome_enter(state,exe,profile,argc-first,argv+first,&instance_guard,&handled);
+        if(code || handled)goto cleanup;
+        code=69;
+    }
     if(!broker_job || !app_job) goto cleanup;
     if(wcslen(broker)+wcslen(state)+wcslen(pipe)+wcslen(base_file)+wcslen(root)+110>=32768) goto cleanup;
     if(registry_test) swprintf(cmd,32768,L"\"%ls\" \"%ls\" \"%ls\" %ls \"%ls\" \"%ls\"",broker,pipe,state,p->profile,base_file,root);
@@ -303,7 +329,8 @@ static int launch(int argc,wchar_t **argv) {
     if(wcslen(exe)+wcslen(p->args)+wcslen(extra)+6>=32768) goto cleanup;
     swprintf(cmd,32768,L"\"%ls\" %ls %ls",exe,p->args,extra);
     if(!spawn(app_job,exe,cmd,cwd,&ap,0,registry_test?runtime:NULL)) { code=71; goto stop_broker; }
-    if(taskbar && !relaunch_start(&server,state,p->config_hash,exe,cwd,runtime,p->args,app_job,ap.hProcess)) {code=76;goto cleanup;}
+    if(instance_guard) { ReleaseMutex(instance_guard);CloseHandle(instance_guard);instance_guard=NULL; }
+    if(taskbar && !browser_policy && !relaunch_start(&server,state,p->config_hash,exe,cwd,runtime,p->args,app_job,ap.hProcess)) {code=76;goto cleanup;}
     HANDLE waits[2]={ap.hProcess,bp.hProcess};
     if(WaitForMultipleObjects(2,waits,FALSE,INFINITE)!=WAIT_OBJECT_0) { code=72; goto cleanup; }
     DWORD app_code; if(!GetExitCodeProcess(ap.hProcess,&app_code)) { code=72; goto cleanup; }
@@ -314,6 +341,7 @@ stop_broker:
     req.op=NB_STOP;
     if(nb_request(pipe,session,&req,&res,5000) || res.magic || WaitForSingleObject(bp.hProcess,5000)!=WAIT_OBJECT_0) code=73;
 cleanup:
+    if(instance_guard) { ReleaseMutex(instance_guard);CloseHandle(instance_guard); }
     relaunch_stop(&server);
     if(app_job) CloseHandle(app_job);
     if(broker_job) CloseHandle(broker_job);

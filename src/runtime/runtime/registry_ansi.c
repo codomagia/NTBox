@@ -126,17 +126,26 @@ static LSTATUS WINAPI delete_value_a(HKEY h,LPCSTR name) {
     if(!result) { SetLastError(saved); result=nb_reg_tagged(h)?nb_reg_delete_value(h,wide):RegDeleteValueA(h,name); saved=GetLastError(); }
     free(wide); return finish(event,result,saved);
 }
-static LSTATUS WINAPI delete_key_a(HKEY h,LPCSTR sub) {
+static LSTATUS delete_key_ansi(HKEY h,LPCSTR sub,REGSAM view,DWORD reserved,int extended) {
     DWORD saved=GetLastError(); unsigned error=0; wchar_t *wide=name_wide(sub,&error);
-    nb_file_event *event=nb_reg_trace_begin("RegDeleteKeyA",h,wide,NULL,0);
+    nb_file_event *event=nb_reg_trace_begin(extended?"RegDeleteKeyExA":"RegDeleteKeyA",h,wide,NULL,view);
     LSTATUS result=nb_capture?0:(LSTATUS)error;
     if(!result) {
         int mapped=nb_reg_mapped(h,wide); SetLastError(saved);
-        result=mapped<0?-mapped:mapped?nb_reg_delete_key(h,wide):RegDeleteKeyA(h,sub); saved=GetLastError();
+        if(mapped<0) result=-mapped;
+        else if(extended) result=mapped?nb_reg_delete_key_ex(h,wide,view,reserved):RegDeleteKeyExA(h,sub,view,reserved);
+        else result=mapped?nb_reg_delete_key(h,wide):RegDeleteKeyA(h,sub);
+        saved=GetLastError();
     }
     free(wide); return finish(event,result,saved);
 }
+static LSTATUS WINAPI delete_key_a(HKEY h,LPCSTR sub) {
+    return delete_key_ansi(h,sub,0,0,0);
+}
+static LSTATUS WINAPI delete_key_ex_a(HKEY h,LPCSTR sub,REGSAM view,DWORD reserved) {
+    return delete_key_ansi(h,sub,view,reserved,1);
+}
 #define B(name,hook) {name,L"advapi32.dll",hook,NULL}
 static nb_binding bindings[]={B("RegOpenKeyExA",open_a),B("RegCreateKeyExA",create_a),B("RegQueryValueExA",query_a),
-    B("RegSetValueExA",set_a),B("RegDeleteValueA",delete_value_a),B("RegDeleteKeyA",delete_key_a)};
+    B("RegSetValueExA",set_a),B("RegDeleteValueA",delete_value_a),B("RegDeleteKeyA",delete_key_a),B("RegDeleteKeyExA",delete_key_ex_a)};
 nb_binding *nb_ansi_registry_bindings(unsigned *count) { *count=sizeof(bindings)/sizeof(*bindings); return bindings; }

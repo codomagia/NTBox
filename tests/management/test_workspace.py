@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import tempfile
 import unittest
+import zlib
 from unittest.mock import patch
 
 from ntbox.bundle import initialize
@@ -58,6 +59,7 @@ class WorkspaceTests(unittest.TestCase):
         plan=self.bundle/'.ntbox/launch.bin'
         plan.write_bytes(b'NBL1'+struct.pack('<I',3)+hashlib.sha256(config.read_bytes()).digest())
         (self.bundle/'.ntbox/processes.bin').write_bytes(b'NBP1'+struct.pack('<II',1,0)+hashlib.sha256(config.read_bytes()).digest())
+        (self.bundle/'.ntbox/credentials.bin').write_bytes(b'NBK1'+struct.pack('<II',0,zlib.crc32(bytes(4)))+hashlib.sha256(config.read_bytes()).digest())
         (self.bundle/'.ntbox/runtime').mkdir()
         for name in ('Start.exe','.ntbox/runtime/ntbox_runtime.dll','.ntbox/runtime/ntbox_broker.exe','NTBox Studio UI.exe'):
             (self.bundle/name).write_bytes(pe(b'original'))

@@ -16,7 +16,7 @@ from ntbox.project_identity import read,new_record,write_new
 from ntbox.working_profile import import_profile,status
 from tools.package_lifecycle import package
 
-GUI=ROOT/'artifacts/studio/wizard/NTBox Studio exp 2.0.0.exe'
+GUI=ROOT/'artifacts/studio/wizard/NTBox Studio.exe'
 
 HARNESS=r'''
 using System;

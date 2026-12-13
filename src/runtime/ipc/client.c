@@ -43,7 +43,7 @@ unsigned nb_session_from_environment(unsigned char session[32]) {
 }
 unsigned nb_request(const wchar_t *name,const unsigned char session[32],const nb_message *request,nb_message *response,unsigned timeout_ms) {
     if(!name || !session || !request || !response || !timeout_ms || timeout_ms>60000 ||
-       wcsncmp(name,L"\\\\.\\pipe\\",9) || request->op<NB_SET || request->op>NB_INFO ||
+       wcsncmp(name,L"\\\\.\\pipe\\",9) || request->op<NB_SET || request->op>NB_CREDENTIAL_DELETE ||
        request->size>4096 || request->path[511] || request->name[127]) return ERROR_INVALID_PARAMETER;
     ULONGLONG deadline=GetTickCount64()+timeout_ms; HANDLE pipe;
     for(;;) {
@@ -61,7 +61,7 @@ unsigned nb_request(const wchar_t *name,const unsigned char session[32],const nb
     nb_message sent=*request, received={0}; sent.magic=NB_WIRE_MAGIC;
     memcpy(sent.session,session,32);
     unsigned st=io(pipe,&sent,sizeof(sent),TRUE,deadline);
-    SecureZeroMemory(sent.session,32);
+    SecureZeroMemory(&sent,sizeof(sent));
     if(!st) st=io(pipe,&received,sizeof(received),FALSE,deadline);
     if(!st && (received.op!=request->op || received.path[511] || received.name[127] ||
         (received.op==NB_QUERY && received.size>4096) ||
@@ -72,5 +72,6 @@ unsigned nb_request(const wchar_t *name,const unsigned char session[32],const nb
         (void)io(pipe,&ack,1,TRUE,deadline);
         *response=received;
     }
+    SecureZeroMemory(&received,sizeof(received));
     CloseHandle(pipe); return st;
 }

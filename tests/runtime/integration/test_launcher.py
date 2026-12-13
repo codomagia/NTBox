@@ -103,7 +103,10 @@ class LauncherTests(unittest.TestCase):
 
     def test_launcher_termination_kills_descendants(self):
         root=self.bundle('x64',linger=True)
-        p=subprocess.Popen([str(root/'Start.exe'),'--lifecycle-test'],creationflags=subprocess.CREATE_NO_WINDOW)
+        # Give the GUI launcher redirected streams so its console fixture
+        # can run without allocating a terminal window.
+        p=subprocess.Popen([str(root/'Start.exe'),'--lifecycle-test'],
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             deadline=time.monotonic()+5
             observed=root/'App/observed.txt'
@@ -123,7 +126,7 @@ class LauncherTests(unittest.TestCase):
             finally: K.CloseHandle(h)
         finally:
             if p.poll() is None: p.kill()
-            p.wait(timeout=5)
+            p.communicate(timeout=5)
 
 
 if __name__=='__main__': unittest.main(verbosity=2)

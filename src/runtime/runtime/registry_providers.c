@@ -59,6 +59,8 @@ WRAP(RegQueryValueExA,(HKEY h,LPCSTR n,LPDWORD r,LPDWORD t,LPBYTE d,LPDWORD s),(
 WRAP(RegCloseKey,(HKEY h),(h))
 WRAP(RegDeleteKeyW,(HKEY h,LPCWSTR n),(h,n))
 WRAP(RegDeleteKeyA,(HKEY h,LPCSTR n),(h,n))
+WRAP(RegDeleteKeyExW,(HKEY h,LPCWSTR n,REGSAM v,DWORD r),(h,n,v,r))
+WRAP(RegDeleteKeyExA,(HKEY h,LPCSTR n,REGSAM v,DWORD r),(h,n,v,r))
 WRAP(RegDeleteValueW,(HKEY h,LPCWSTR n),(h,n))
 WRAP(RegDeleteValueA,(HKEY h,LPCSTR n),(h,n))
 WRAP(RegEnumKeyExW,(HKEY h,DWORD i,LPWSTR n,LPDWORD c,LPDWORD r,LPWSTR cls,LPDWORD cc,PFILETIME t),(h,i,n,c,r,cls,cc,t))
@@ -71,8 +73,8 @@ static struct { const char *name;void *primary,*secondary; } wrappers[]={
     B(RegOpenKeyExW),B(RegCreateKeyExW),B(RegSetValueExW),B(RegQueryValueExW),B(RegCloseKey),
     B(RegOpenUserClassesRoot),
     B(RegGetValueW),
-    B(RegDeleteValueW),B(RegDeleteKeyW),B(RegEnumKeyExW),B(RegEnumValueW),B(RegQueryInfoKeyW),
-    B(RegOpenKeyExA),B(RegCreateKeyExA),B(RegSetValueExA),B(RegQueryValueExA),B(RegDeleteValueA),B(RegDeleteKeyA)
+    B(RegDeleteValueW),B(RegDeleteKeyW),B(RegDeleteKeyExW),B(RegEnumKeyExW),B(RegEnumValueW),B(RegQueryInfoKeyW),
+    B(RegOpenKeyExA),B(RegCreateKeyExA),B(RegSetValueExA),B(RegQueryValueExA),B(RegDeleteValueA),B(RegDeleteKeyA),B(RegDeleteKeyExA)
 #undef B
 };
 unsigned nb_registry_providers_initialize(void) {

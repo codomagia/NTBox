@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 from unittest.mock import patch
@@ -17,6 +18,172 @@ from tools.package_lifecycle import package
 
 
 class RuntimeTests(unittest.TestCase):
+
+    def test_state_access_after_copy_in_start_and_direct(self):
+        sid = next(csv.reader([subprocess.check_output(
+            ['whoami', '/user', '/fo', 'csv', '/nh'], text=True).strip()]))[1]
+        fixture = ROOT / 'artifacts/runtime/native-zig/x64/state_access_app.exe'
+        for direct in (False, True):
+            with self.subTest(direct=direct):
+                root = self.base / f'state-access-{direct}'
+                (root / 'App').mkdir(parents=True)
+                shutil.copy2(fixture, root / 'App/test.exe')
+                config = initialize(root, 'App/test.exe', 'state-access-test')
+                text = config.read_text(encoding='utf-8')
+                text = text.replace('owned_keys = []', 'owned_keys = ["HKEY_CURRENT_USER\\\\Software\\\\NTBoxFixture"]')
+                if direct:
+                    shutil.copy2(ROOT / 'artifacts/runtime/proxy-x64/entry/VERSION.dll', root / 'App/VERSION.dll')
+                    text = text.replace('[storage]', 'bootstrap = "export-proxy"\nbootstrap_dll = "App/VERSION.dll"\n\n[storage]')
+                config.write_text(text + '\n[state_access]\nfull_control = ["roaming/owned"]\n', encoding='utf-8')
+                state = root / '.ntbox/state/roaming'
+                (state / 'owned/child').mkdir(parents=True)
+                (state / 'other').mkdir()
+                package(config, 'x64')
+                copied = self.base / f'state-access-copy-{direct}'
+                shutil.copytree(root, copied)
+                state = copied / '.ntbox/state/roaming'
+
+                # Only this test tree gets a DACL. The owner can still open WRITE_DAC.
+                for folder in (state / 'owned', state / 'other'):
+                    subprocess.run(['icacls', str(folder), '/grant:r', f'*{sid}:(OI)(CI)M',
+                                    '/inheritance:r'], check=True, capture_output=True)
+                subprocess.run(['cmd.exe', '/d', '/c', 'mklink', '/J',
+                                str(state / 'owned/link'), str(state / 'other')],
+                               check=True, capture_output=True)
+                for folder in (state / 'owned/child', state / 'other'):
+                    probe = subprocess.run([str(fixture), str(folder)], capture_output=True, timeout=10)
+                    self.assertEqual(probe.returncode, 5, probe.stderr)
+                command = [str(copied / 'App/test.exe')] if direct else [str(copied / 'Start.exe'), '--']
+                run = subprocess.run(command, cwd=self.base, capture_output=True, timeout=30,
+                                     creationflags=subprocess.CREATE_NO_WINDOW)
+                self.assertEqual(run.returncode, 0, run.stderr)
+
+    def test_generic_credential_is_scoped_to_portable_state(self):
+        for arch in ('x86', 'x64'):
+            with self.subTest(arch=arch):
+                target = 'NTBoxTest:' + uuid.uuid4().hex
+                fixture = ROOT / f'artifacts/runtime/native-zig/{arch}/credential_app.exe'
+                self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 10)
+                roots = []
+                for number in range(2):
+                    root = self.base / f'{arch}-credentials-{number}'
+                    (root / 'App').mkdir(parents=True)
+                    shutil.copy2(fixture, root / 'App/test.exe')
+                    config = initialize(root, 'App/test.exe', 'credentials-test')
+                    text = config.read_text(encoding='utf-8')
+                    text = text.replace('owned_keys = []', 'owned_keys = ["HKEY_CURRENT_USER\\\\Software\\\\NTBoxFixture"]')
+                    text += '\n[credentials]\ntargets = ' + json.dumps([target]) + '\n'
+                    config.write_text(text, encoding='utf-8')
+                    package(config, arch)
+                    roots.append(root)
+
+                def invoke(root, operation):
+                    return subprocess.run([str(root / 'Start.exe'), '--', target, operation],
+                                          cwd=self.base, capture_output=True, timeout=30,
+                                          creationflags=subprocess.CREATE_NO_WINDOW).returncode
+
+                self.assertEqual(invoke(roots[0], 'write-child'), 0)
+                self.assertEqual(invoke(roots[0], 'enumerate'), 0)
+                self.assertEqual(invoke(roots[0], 'enumerate-filtered'), 0)
+                self.assertEqual(invoke(roots[0], 'unsupported'), 0)
+                self.assertEqual(invoke(roots[0], 'read'), 0)
+                self.assertEqual(invoke(roots[1], 'read'), 10)
+                self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 10)
+                from ntbox.state_rebase import rebase
+                rebased, _ = rebase((roots[0] / '.ntbox/base.bin').read_bytes(),
+                                    (roots[0] / '.ntbox/state/registry-test.bin').read_bytes(),
+                                    (roots[1] / '.ntbox/base.bin').read_bytes())
+                (roots[1] / '.ntbox/state/registry-test.bin').write_bytes(rebased)
+                self.assertEqual(invoke(roots[1], 'read'), 0)
+                self.assertEqual(invoke(roots[1], 'delete'), 0)
+                self.assertEqual(invoke(roots[0], 'read'), 0)
+                moved = self.base / f'{arch}-credentials-moved'
+                shutil.copytree(roots[0], moved)
+                self.assertEqual(invoke(moved, 'read'), 0)
+                self.assertEqual(invoke(moved, 'delete'), 0)
+                self.assertEqual(invoke(moved, 'read'), 10)
+                self.assertEqual(invoke(roots[0], 'read'), 0)
+
+                direct = self.base / f'{arch}-credentials-direct'
+                (direct / 'App').mkdir(parents=True)
+                shutil.copy2(fixture, direct / 'App/test.exe')
+                shutil.copy2(ROOT / f'artifacts/runtime/proxy-{arch}/entry/VERSION.dll',
+                             direct / 'App/VERSION.dll')
+                config = initialize(direct, 'App/test.exe', 'credentials-direct-test')
+                text = config.read_text(encoding='utf-8')
+                text = text.replace('owned_keys = []', 'owned_keys = ["HKEY_CURRENT_USER\\\\Software\\\\NTBoxFixture"]')
+                text = text.replace('[storage]', 'bootstrap = "export-proxy"\nbootstrap_dll = "App/VERSION.dll"\n\n[storage]')
+                text += '\n[credentials]\ntargets = ' + json.dumps([target]) + '\n'
+                config.write_text(text, encoding='utf-8')
+                package(config, arch)
+
+                def invoke_direct(operation):
+                    return subprocess.run([str(direct / 'App/test.exe'), target, operation],
+                                          cwd=self.base, capture_output=True, timeout=30,
+                                          creationflags=subprocess.CREATE_NO_WINDOW).returncode
+
+                self.assertEqual(invoke_direct('read'), 10)
+                self.assertEqual(invoke_direct('write-child'), 0)
+                self.assertEqual(invoke_direct('enumerate'), 0)
+                self.assertEqual(invoke_direct('enumerate-filtered'), 0)
+                self.assertEqual(invoke_direct('unsupported'), 0)
+                self.assertEqual(invoke_direct('read'), 0)
+                direct_copy = self.base / f'{arch}-credentials-direct-copy'
+                shutil.copytree(direct, direct_copy)
+                copied = subprocess.run([str(direct_copy / 'App/test.exe'), target, 'read'],
+                                        cwd=self.base, capture_output=True, timeout=30,
+                                        creationflags=subprocess.CREATE_NO_WINDOW)
+                self.assertEqual(copied.returncode, 0)
+                self.assertEqual(invoke_direct('delete'), 0)
+                self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 10)
+
+                for root, run in ((roots[1], lambda: invoke(roots[1], 'write')),
+                                  (direct, lambda: invoke_direct('write'))):
+                    plan = root / '.ntbox/credentials.bin'
+                    original = plan.read_bytes()
+                    plan.write_bytes(original[:4] + b'\x00\x00\x00\x00' + original[8:])
+                    self.assertNotEqual(run(), 0)
+                    plan.unlink()
+                    self.assertNotEqual(run(), 0)
+                    self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 10)
+
+    def test_selected_credential_does_not_modify_existing_host_value(self):
+        target = 'NTBoxTest:' + uuid.uuid4().hex
+        other = 'NTBoxTest:' + uuid.uuid4().hex
+        fixture = ROOT / 'artifacts/runtime/native-zig/x64/credential_app.exe'
+        self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 10)
+        self.assertEqual(subprocess.run([str(fixture), other, 'read']).returncode, 10)
+        try:
+            self.assertEqual(subprocess.run([str(fixture), target, 'write']).returncode, 0)
+            self.assertEqual(subprocess.run([str(fixture), other, 'write-attribute']).returncode, 0)
+            root = self.base / 'credential-host-protection'
+            (root / 'App').mkdir(parents=True)
+            shutil.copy2(fixture, root / 'App/test.exe')
+            config = initialize(root, 'App/test.exe', 'credentials-test')
+            text = config.read_text(encoding='utf-8')
+            text = text.replace('owned_keys = []', 'owned_keys = ["HKEY_CURRENT_USER\\\\Software\\\\NTBoxFixture"]')
+            text += '\n[credentials]\ntargets = ' + json.dumps([target]) + '\n'
+            config.write_text(text, encoding='utf-8')
+            package(config, 'x64')
+
+            def invoke(operation):
+                return subprocess.run([str(root / 'Start.exe'), '--', target, operation],
+                                      cwd=self.base, capture_output=True, timeout=30,
+                                      creationflags=subprocess.CREATE_NO_WINDOW).returncode
+
+            self.assertEqual(invoke('read'), 10)
+            self.assertEqual(invoke('enumerate-missing'), 0)
+            self.assertEqual(invoke('write'), 0)
+            self.assertEqual(invoke('enumerate'), 0)
+            visible = subprocess.run([str(root / 'Start.exe'), '--', other, 'enumerate-attribute'],
+                                     cwd=self.base, capture_output=True, timeout=30,
+                                     creationflags=subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(visible.returncode, 0)
+            self.assertEqual(invoke('delete'), 0)
+            self.assertEqual(subprocess.run([str(fixture), target, 'read']).returncode, 0)
+        finally:
+            subprocess.run([str(fixture), target, 'delete'], check=False)
+            subprocess.run([str(fixture), other, 'delete'], check=False)
 
     def test_zero_extended_predefined_roots_match_canonical_without_host_writes(self):
         for arch in ('x64','x86'):
@@ -57,21 +224,25 @@ class RuntimeTests(unittest.TestCase):
                         self.assertLess(time.monotonic(),deadline,name)
                         time.sleep(.01)
                 try:
-                    processes.append(subprocess.Popen([str(root/'Start.exe')],cwd=self.base,creationflags=subprocess.CREATE_NO_WINDOW))
+                    processes.append(subprocess.Popen([str(root/'Start.exe')],cwd=self.base,
+                        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW))
                     wait_file('window-run1.txt');(root/'App/begin-close.txt').write_text('close')
                     wait_file('closing-window.txt')
-                    processes.append(subprocess.Popen([str(root/'Start.exe')],cwd=self.base,creationflags=subprocess.CREATE_NO_WINDOW))
+                    processes.append(subprocess.Popen([str(root/'Start.exe')],cwd=self.base,
+                        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW))
                     wait_file('window-run2.txt')
                     self.assertNotEqual((root/'App/window-run1.txt').read_text(),(root/'App/window-run2.txt').read_text())
                     self.assertIsNone(processes[1].poll())
                     (root/'App/finish-window.txt').write_text('done')
-                    for p in processes:self.assertEqual(p.wait(timeout=8),0)
+                    for p in processes:
+                        output,_=p.communicate(timeout=8)
+                        self.assertEqual(p.returncode,0,output)
                     self.absent_on_host(key)
                 finally:
                     (root/'App/finish-window.txt').write_text('done')
                     for p in processes:
                         if p.poll() is None:p.kill()
-                        p.wait(timeout=5)
+                        p.communicate(timeout=5)
 
     def test_default_launch_and_forwarded_arguments_share_live_registry(self):
         import time

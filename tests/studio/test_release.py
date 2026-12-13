@@ -166,13 +166,13 @@ runpy.run_path(script,run_name='__main__')
         self.assertNotEqual(read(output/'.ntbox/project.json',portable=True)['build_id'],record['build_id'])
         self.assertEqual(json.loads(self.run_hidden([self.cli,'check','--bundle',output,'--no-history']).stdout)['errors'],[])
         picture=base/'working-profile.png'
-        self.run_hidden([self.release/'NTBox Studio exp 2.0.0.exe','--workspace',workspace,'--render',picture])
+        self.run_hidden([self.release/'NTBox Studio.exe','--workspace',workspace,'--render',picture])
         self.assertTrue(picture.is_file());verify(self.release)
         # Drive the form in a relocated complete kit, using its embedded backend.
         sys.path.insert(0,str(ROOT/'tests/studio/wizard'))
         from test_profile_editor import build_harness
         kit=base/'Moved GUI kit';shutil.copytree(self.release,kit)
-        harness=build_harness(kit,gui=kit/'NTBox Studio exp 2.0.0.exe')
+        harness=build_harness(kit,gui=kit/'NTBox Studio.exe')
         self.run_hidden([harness,workspace,record['project_id'],base/'form-save.png','edit'])
         final=operation('status')
         self.assertEqual(final['settings']['application.id'],'Settings UI roundtrip')

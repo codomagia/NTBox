@@ -14,6 +14,10 @@ __pycache__/
 *.exe
 /src/runtime/third_party/minhook/
 
+!/assets/
+/assets/*
+!/assets/first-request.png
+
 # Recipes excluded from publication.
 /docs/recipes/GXWORKS*.md
 /docs/recipes/PREMIERE_PRO*.md

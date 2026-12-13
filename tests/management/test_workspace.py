@@ -42,7 +42,8 @@ class WorkspaceTests(unittest.TestCase):
     def test_layout_and_resolved_repository_guard(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name)/'Development';root.mkdir()
-            with patch('ntbox.workspace.ROOT',root),patch.dict(os.environ,{},clear=True):
+            with patch('ntbox.workspace.ROOT', root), patch('ntbox.workspace.os') as workspace_os:
+                workspace_os.environ = {}
                 result=locations()
                 self.assertEqual(result['laboratory'],root.parent/'Lab')
                 self.assertEqual(result['portables'],root.parent/'Portables')

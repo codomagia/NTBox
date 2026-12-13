@@ -1,4 +1,4 @@
-# Brave 1.100.62 x64 — Start
+# Brave 1.100.62 x64 · Start — запуск через `Start.exe`
 
 Для запуска через оригинальный EXE см. [Brave Direct](BRAVE_DIRECT.md).
 

@@ -2,6 +2,8 @@
 
 **For supported applications, NTBox helps package portable Windows applications without Turbo Studio or VMware ThinApp.** The application stays in an ordinary folder with its original EXE and DLL files. The NTBox profile, local registry database, and user data sit alongside them. Move the entire folder to take the application with you. NTBox preserves the original binaries byte for byte, keeping their existing digital signatures intact.
 
+**Direct is the preferred launch method.** Open the original executable, such as `firefox.exe`, and NTBox loads automatically. The optional `Start.exe` launcher supports applications that require a different startup sequence.
+
 [Русский](README.md) · [English](README.en.md)
 
 NTBox source code is available under the [MIT License](LICENSE). Third-party dependencies and packaged applications have their own licenses.
@@ -24,17 +26,19 @@ For selected registry keys, the registry adapter uses a local database with a pe
 
 ## Two ways to attach the shared runtime
 
-### Launch through `Start.exe`
+### 1. Direct — run the original executable
 
-This is the default. `Start.exe` reads the prepared launch plan, starts the bundle's broker, and creates the main process suspended. It attaches `ntbox_runtime.dll` and resumes execution. The profile controls which supported child processes attach to the runtime and which run directly in Windows.
-
-### Local DLL adapter
-
-[Build and verify a direct-launch bundle (Russian)](docs/management/DLL_BOOTSTRAP.md) · [Opera direct-launch recipe (Russian)](docs/recipes/OPERA_DIRECT.md).
-
-With a suitable entry point, users can launch the original executable directly. Windows loads a local adapter DLL, which attaches the same runtime and forwards supported calls to the original library. The adapter depends on the application.
+Open the application as usual. For example, launch `App/firefox.exe` or create a shortcut to it. Windows loads a local adapter DLL that attaches the shared NTBox runtime and forwards supported calls to the original library.
 
 Check that the application loads the adapter and that the runtime starts **before the first request that needs redirecting**. If the runtime starts on the first call to an exported function, the application may already have created a profile on the host. Recheck initialization order and child processes after application updates.
+
+[Build and verify Direct (Russian)](docs/management/DLL_BOOTSTRAP.md) · [Firefox example (Russian)](docs/recipes/FIREFOX_DIRECT.md)
+
+### 2. Start — optional launcher
+
+If a suitable adapter is unavailable or loads too late, build a Start bundle. Users launch it by opening `Start.exe`.
+
+`Start.exe` reads the prepared launch plan, starts the bundle's broker, and creates the main process suspended. It attaches `ntbox_runtime.dll` and resumes execution. The profile controls which supported child processes attach to the runtime and which run directly in Windows.
 
 The entry method determines **when the runtime starts**. The runtime adapters and profile rules determine **where requests go**.
 
@@ -54,11 +58,26 @@ The entry method determines **when the runtime starts**. The runtime adapters an
 2. Run the original installer and capture the second snapshot. The comparison shows observed changes. File comparison uses metadata. Selected files are checked with SHA-256 when copied into the bundle.
 3. If needed, perform the target workflow under Procmon and import the CSV. Snapshots show state changes. Traces show observed operations. NTBox retains them as separate sources of evidence.
 4. Make two independent decisions for each candidate. **Collect** includes the initial data in the bundle. **Redirect** routes future requests to bundle resources. The current wizard labels the second option `Виртуализируем` (Virtualize), and Projects CLI uses the JSON field `virtualize`. Choose the main executable and build into a new directory.
-5. Run via `Start.exe` and test the required features, persistence, and moving the folder. Test on a Windows system without the original installation to check for external dependencies.
+5. Open the original EXE for Direct or `Start.exe` for Start. Test the required features, persistence, and moving the folder. Test on a Windows system without the original installation to check for external dependencies.
 
-`Lab` holds the working project, snapshots, traces, and selection decisions. `Portables` holds finished bundles. [Commands, JSON requests, and preparation limits](docs/management/PREPARATION.md) · [Minimal profile](examples/minimal/README.md) · [Opera Start](docs/recipes/OPERA_START.md) · [Chrome Start](docs/recipes/CHROME_START.md) · [Direct Chrome recipe (Russian)](docs/recipes/CHROME_DIRECT.md) · [Firefox Start](docs/recipes/FIREFOX_START.md) · [Direct Firefox (Russian)](docs/recipes/FIREFOX_DIRECT.md) · [Vivaldi Start](docs/recipes/VIVALDI_START.md) · [Direct Vivaldi recipe (Russian)](docs/recipes/VIVALDI_DIRECT.md)
+`Lab` holds the working project, snapshots, traces, and selection decisions. `Portables` holds finished bundles. [Commands, JSON requests, and preparation limits](docs/management/PREPARATION.md) · [Minimal profile](examples/minimal/README.md)
 
-Additional experimental recipes (Russian): [Picasa Start](docs/recipes/PICASA_START.md) · [Picasa Direct](docs/recipes/PICASA_DIRECT.md), [Obsidian Start](docs/recipes/OBSIDIAN_START.md) · [Obsidian Direct](docs/recipes/OBSIDIAN_DIRECT.md) · [Brave Start](docs/recipes/BRAVE_START.md) · [Brave Direct](docs/recipes/BRAVE_DIRECT.md) · [qBittorrent Start](docs/recipes/QBITTORRENT_START.md) · [qBittorrent Direct](docs/recipes/QBITTORRENT_DIRECT.md). Results apply only to the versions and scenarios documented there.
+### Recipes
+
+Select the executable you want to launch to open the corresponding build recipe in Russian.
+
+| Application | Direct · original EXE | Start · launcher |
+| --- | --- | --- |
+| Opera | [`opera.exe`](docs/recipes/OPERA_DIRECT.md) | [`Start.exe`](docs/recipes/OPERA_START.md) |
+| Google Chrome | [`chrome.exe`](docs/recipes/CHROME_DIRECT.md) | [`Start.exe`](docs/recipes/CHROME_START.md) |
+| Mozilla Firefox | [`firefox.exe`](docs/recipes/FIREFOX_DIRECT.md) | [`Start.exe`](docs/recipes/FIREFOX_START.md) |
+| Vivaldi | [`vivaldi.exe`](docs/recipes/VIVALDI_DIRECT.md) | [`Start.exe`](docs/recipes/VIVALDI_START.md) |
+| Brave | [`brave.exe`](docs/recipes/BRAVE_DIRECT.md) | [`Start.exe`](docs/recipes/BRAVE_START.md) |
+| Obsidian | [`Obsidian.exe`](docs/recipes/OBSIDIAN_DIRECT.md) | [`Start.exe`](docs/recipes/OBSIDIAN_START.md) |
+| Picasa | [`Picasa3.exe`](docs/recipes/PICASA_DIRECT.md) | [`Start.exe`](docs/recipes/PICASA_START.md) |
+| qBittorrent | [`qbittorrent.exe`](docs/recipes/QBITTORRENT_DIRECT.md) | [`Start.exe`](docs/recipes/QBITTORRENT_START.md) |
+
+Results apply to the versions and scenarios documented in each recipe.
 
 Recipes for **Premiere Pro and GX Works2** are available in the [Telegram discussion](https://t.me/codomagia/5497).
 
@@ -112,9 +131,9 @@ test copies in Lab/.runs. Review the baseline scan
 scope and capture it before installation. Coordinate installer execution
 with me and wait for confirmation before taking the second snapshot.
 Propose which resources to collect and which requests to redirect,
-with evidence for each decision. Use Start.exe by default. If you
-propose a DLL adapter, verify that the runtime starts before the first
-request that needs redirecting.
+with evidence for each decision. Offer Direct first. Verify that the runtime
+starts before the first request that needs redirecting. If Direct is
+unavailable, explain why and offer the Start.exe launcher.
 If a Procmon trace is needed, describe the scenario to record and which
 process IDs to import. Build into a new folder in Portables. Run list to
 verify the roots, the embedded Project ID and bundle path, and an empty

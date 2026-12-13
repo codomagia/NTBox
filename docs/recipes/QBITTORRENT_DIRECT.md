@@ -1,4 +1,4 @@
-# qBittorrent 5.3.1 x64 — Direct
+# qBittorrent 5.3.1 x64 · Direct — прямой запуск `qbittorrent.exe`
 
 В отдельной папке Lab выполни разделы «Исходные материалы» и «Подготовка» [рецепта Start](QBITTORRENT_START.md). Используй ту же базу реестра и правила перенаправления.
 

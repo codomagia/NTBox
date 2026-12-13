@@ -1,4 +1,4 @@
-# Mozilla Firefox 158.0.1 x64 — Start
+# Mozilla Firefox 158.0.1 x64 · Start — запуск через `Start.exe`
 
 Для готового комплекта без лаунчера см. [рецепт прямого запуска](FIREFOX_DIRECT.md).
 

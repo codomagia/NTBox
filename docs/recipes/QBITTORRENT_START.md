@@ -1,4 +1,4 @@
-# qBittorrent 5.3.1 x64 — Start
+# qBittorrent 5.3.1 x64 · Start — запуск через `Start.exe`
 
 Экспериментальный комплект запускается через `Start.exe`. Для прямого запуска см. [qBittorrent 5.3.1 Direct](QBITTORRENT_DIRECT.md).
 

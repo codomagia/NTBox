@@ -1,4 +1,4 @@
-# Google Chrome 158.0.8127.108 x64 — Start
+# Google Chrome 158.0.8127.108 x64 · Start — запуск через `Start.exe`
 
 Для готового комплекта без `Start.exe` см. [рецепт прямого запуска](CHROME_DIRECT.md).
 

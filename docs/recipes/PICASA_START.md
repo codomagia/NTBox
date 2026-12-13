@@ -1,4 +1,4 @@
-# Picasa 3.9 x86 — Start
+# Picasa 3.9 x86 · Start — запуск через `Start.exe`
 
 Экспериментальный комплект запускается через `Start.exe`. Для прямого запуска см. [Picasa 3.9 Direct](PICASA_DIRECT.md).
 
